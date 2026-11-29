@@ -18,7 +18,9 @@ STUB
 # gh stub: head sha abc123 (old999 for the first $GH_STALE views), mergeable
 # $GH_MERGEABLE (UNKNOWN for the first $GH_UNSETTLED views), runs from $GH_RUNS
 # once $GH_EMPTY lists have come back empty, plus $GH_LATE from $GH_LATE_GAP
-# lists after that (default 1); a run fails if named in $GH_FAIL. Runs are
+# lists after that (default 1); a run fails if named in $GH_FAIL, and ends with
+# every job skipped if named in $GH_SKIPPED, and neutral if named in
+# $GH_NEUTRAL. Runs are
 # created now, except $GH_OLD, listed every time as created an hour ago; the
 # script's own -q filter picks among them.
 cat > "$work/bin/gh" <<'STUB'
@@ -42,7 +44,12 @@ case "$1 $2" in
     for id in $ids; do echo "{\"databaseId\":$id,\"createdAt\":\"$now\"}"; done |
       cat - <(for id in ${GH_OLD:-}; do echo "{\"databaseId\":$id,\"createdAt\":\"$old\"}"; done) |
       jq -rs "${@: -1}" ;;
-  "run watch") [ "$3" != "${GH_FAIL:-}" ] ;;
+  "run view")
+    conclusion=success
+    [ "$3" = "${GH_SKIPPED:-}" ] && conclusion=skipped
+    [ "$3" = "${GH_NEUTRAL:-}" ] && conclusion=neutral
+    [ "$3" = "${GH_FAIL:-}" ] && conclusion=failure
+    echo "$conclusion" ;;
 esac
 STUB
 chmod +x "$work/bin/node" "$work/bin/gh"
@@ -106,6 +113,19 @@ out=$(DASHBOARD_COMMAND= GH_OLD=10 run)
 ! grep -q 'run watch 10' "$work/gh-calls" || fail "watched a run from before the wait"
 out=$(DASHBOARD_COMMAND= GH_RUNS= GH_OLD=10 PR_WAIT_TRIES=3 run)
 [ "$out" = "no CI run for abc123" ] || fail "only an old run: $out"
+
+# A run whose every job was skipped is no run yet: alone it is "no CI run", and
+# a real run beside it or after it is still waited for.
+out=$(DASHBOARD_COMMAND= GH_RUNS=11 GH_SKIPPED=11 PR_WAIT_TRIES=3 run)
+[ "$out" = "no CI run for abc123" ] || fail "skipped-only run: $out"
+if out=$(DASHBOARD_COMMAND= GH_SKIPPED=11 GH_FAIL=12 run); then fail "skipped beside a failed run exited 0"; fi
+[ "$out" = "checks failed on abc123: run 12" ] || fail "skipped beside failed: $out"
+out=$(DASHBOARD_COMMAND= GH_RUNS=11 GH_SKIPPED=11 GH_LATE=13 GH_LATE_GAP=4 PR_WAIT_TRIES=6 run)
+[ "$out" = "checks passed on abc123" ] || fail "skipped then real run: $out"
+grep -q 'run watch 13' "$work/gh-calls" || fail "did not wait past the skipped run"
+# A neutral run counts as a pass, not a failure.
+out=$(DASHBOARD_COMMAND= GH_NEUTRAL=12 run)
+[ "$out" = "checks passed on abc123" ] || fail "neutral run: $out"
 
 # A stale head is waited out when the pushed sha is passed, and reported if it
 # never moves; an UNKNOWN mergeable is read again before deciding.
