@@ -48,10 +48,11 @@ opinion of its own work.
 | `workflows/pr-loop.js` | The loop engine, shared by both forges. Spawns one fresh subagent per role per round and decides when to stop. |
 | `scripts/pr-unresolved-threads.sh` | Prints a PR's unresolved review threads as JSON. |
 | `scripts/pr-wait-checks.sh` | Waits for CI on a PR's head commit: Dashboard's `pr wait` when available, else `gh run watch` on that commit's runs, where a run with every job skipped counts as no run yet, never as a pass. |
+| `scripts/pr-ready.sh` | Marks a draft PR ready, refusing one that conflicts with its base so the base is merged while it is still a draft: Dashboard's `pr ready` when available, else `gh pr ready` after reading `mergeable`. |
 | `scripts/mr-unresolved-threads.sh` | The same for a GitLab MR. |
 | `scripts/gitlab-remote.sh` | Works out which remote is the GitLab one, for repos that keep GitHub on `origin` and GitLab on a second remote. |
 | `install.sh` | Links all of the above into `~/.claude`, one file at a time, and copies the workflow. |
-| `tests/`, `install.test.sh` | Self-checks for the workflow, the GitLab thread lister, the CI wait and the install script. |
+| `tests/`, `install.test.sh` | Self-checks for the workflow, the GitLab thread lister, the CI wait, marking ready and the install script. |
 
 The review, re-review, address and conflicts commands work standalone. You don't need the loop to use them.
 
@@ -333,6 +334,7 @@ node --test tests/pr-loop.test.js
 ./install.test.sh
 tests/mr-unresolved-threads.test.sh
 tests/pr-wait-checks.test.sh
+tests/pr-ready.test.sh
 ```
 
 None of them need a network, `gh` or `glab`.
