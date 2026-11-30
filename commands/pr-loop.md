@@ -34,16 +34,19 @@ After the workflow returns, whatever its status:
    findings addressed and rejected, the commits from `commitShas`, the final
    check's outcome (see Final check below), and any `floorThreads` or
    `blockedOnHuman` left open.
-5. If step 1 found it ready, `gh pr ready $ARGUMENTS`. That fires
-   `ready_for_review`, and CI runs once on the final commit. If it was a draft
-   before the loop, leave it a draft. To wait for that run, start
+5. If step 1 found it ready, `~/.claude/scripts/pr-ready.sh $ARGUMENTS`, never
+   `gh pr ready` itself. That fires `ready_for_review`, and CI runs once on the
+   final commit. Exit 2 means it conflicts with its base: merge the base in
+   while it is still a draft, as `/pr-conflicts` does, push, and run the
+   script again; if that merge aborts, leave it a draft and say so. If it was
+   a draft before the loop, leave it a draft. To wait for that run, start
    `~/.claude/scripts/pr-wait-checks.sh $ARGUMENTS` as a background Bash call
    (`run_in_background`) and carry on until it reports back; its last line is
    the outcome. Never a `sleep` before it, and never repeated hand polls.
 
 If the session dies mid-loop, the PR is left a draft with a "started" comment
 and no "finished" one. That pair is the signal: finish or re-run the loop, then
-mark it ready by hand.
+mark it ready with `~/.claude/scripts/pr-ready.sh <n>`, never `gh pr ready`.
 
 Call the `Workflow` tool with:
 - `scriptPath`: the ABSOLUTE path to `pr-loop.js` — your home directory followed
