@@ -12,6 +12,7 @@ mkdir -p "$work/bin"
 # Dashboard stub: prints $DASHBOARD_REPLY and exits $DASHBOARD_EXIT.
 cat > "$work/bin/node" <<'STUB'
 #!/usr/bin/env bash
+echo "$*" >> "$WORK/node-calls"
 printf '%s\n' "$DASHBOARD_REPLY"
 exit "${DASHBOARD_EXIT:-0}"
 STUB
@@ -33,13 +34,20 @@ export PATH="$work/bin:$PATH" WORK=$work PR_READY_INTERVAL=0
 
 fail() { echo "FAIL: $*"; exit 1; }
 # Sets $out to the last line and $code to the exit status.
-run() { : > "$work/gh-calls"; code=0; out=$("$script" 7 2>&1 | tail -1; exit "${PIPESTATUS[0]}") || code=$?; }
+run() { : > "$work/gh-calls"; : > "$work/node-calls"; code=0; out=$("$script" 7 2>&1 | tail -1; exit "${PIPESTATUS[0]}") || code=$?; }
 calls() { grep -c "^$1" "$work/gh-calls" || true; }
 
-# Dashboard with pr ready: its answer is the outcome, gh is never touched.
+# Dashboard with pr ready: mergeable is read with gh, then Dashboard's answer
+# is the outcome and gh never marks it ready.
 DASHBOARD_COMMAND=/x DASHBOARD_REPLY='marked ready' run
 [ "$code/$out" = "0/marked ready" ] || fail "dashboard ready: $code/$out"
-[ "$(calls '')" = 0 ] || fail "dashboard ready called gh"
+[ "$(calls 'pr ready')" = 0 ] || fail "dashboard ready also called gh pr ready"
+
+# A conflicting draft is refused before Dashboard, whose shipped pr ready only
+# checks isDraft and would mark it ready.
+DASHBOARD_COMMAND=/x DASHBOARD_REPLY='marked ready' GH_MERGEABLE=CONFLICTING run
+[ "$code" = 2 ] || fail "dashboard with conflict: $code/$out"
+[ -s "$work/node-calls" ] && fail "conflicting PR reached Dashboard"
 
 # Its conflict refusal exits 2, so the caller merges the base while it is a draft.
 DASHBOARD_COMMAND=/x DASHBOARD_REPLY='conflicts with main: a.ts' DASHBOARD_EXIT=1 run
