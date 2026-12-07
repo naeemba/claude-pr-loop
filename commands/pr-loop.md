@@ -77,8 +77,9 @@ Call the `Workflow` tool with:
     from `conflictsModel`, review, re-review and the final check from
     `reviewModel`, fix and the final check's revert from `fixModel`. To run
     the whole loop on one model, pass it for all three. The `model:` values in
-    the script's `meta` block are labels nothing reads; editing them changes
-    nothing.
+    the script's `meta` block are display labels; no agent reads them, so
+    editing them changes no model that runs, and they can show a default the
+    run overrode.
   - `extraRules` — a string of rules for this run only, appended to every
     agent's prompt and winning over the command files where they differ,
     never over the loop's own limits (a check that never fixes, never starting
