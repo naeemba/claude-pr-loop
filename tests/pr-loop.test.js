@@ -282,3 +282,41 @@ test('on GitLab the revert reopens threads through the discussions API', async (
   assert.match(revertCall.prompt, /mr-address\.md/)
   assert.match(calls.find((call) => call.label === 'final-check').prompt, /merge request !7/)
 })
+
+test('extraRules reach every agent, retries included', async () => {
+  const rules = 'Review only git diff origin/base...HEAD. Never rebase.'
+  const { calls } = await runWith({ pr: '13', extraRules: rules }, {
+    conflicts: null,
+    'conflicts-retry': cleanMerge,
+    'review-r1': floorReview,
+    'fix-r1': pushingFix,
+    'final-check': verdict(false),
+    'final-revert': cleanRevert,
+  })
+  assert.deepEqual(calls.map((call) => call.label), ['conflicts', 'conflicts-retry', 'review-r1', 'fix-r1', 'final-check', 'final-revert'])
+  for (const call of calls) assert.match(call.prompt, new RegExp(`RULES FOR THIS RUN[^\\n]*\\n${rules.replaceAll('.', '\\.')}`), call.label)
+})
+
+test('no extraRules leaves the prompts without a rules block', async () => {
+  const { calls } = await runWith('13', { conflicts: cleanMerge, 'review-r1': cleanReview })
+  for (const call of calls) assert.doesNotMatch(call.prompt, /RULES FOR THIS RUN/)
+})
+
+test('extraRules that are not a string are rejected before any agent runs', async () => {
+  await assert.rejects(runWith({ pr: '13', extraRules: ['no rebase'] }, {}), /extraRules must be a string/)
+})
+
+test('every agent takes its model from reviewModel, fixModel and conflictsModel', async () => {
+  const { calls } = await runWith(
+    { pr: '13', reviewModel: 'fable', fixModel: 'claude-sonnet-5-5', conflictsModel: 'haiku' },
+    { conflicts: cleanMerge, 'review-r1': floorReview, 'fix-r1': pushingFix, 'final-check': verdict(false), 'final-revert': cleanRevert },
+  )
+  const modelByLabel = Object.fromEntries(calls.map((call) => [call.label, call.options.model]))
+  assert.deepEqual(modelByLabel, {
+    conflicts: 'haiku',
+    'review-r1': 'fable',
+    'fix-r1': 'claude-sonnet-5-5',
+    'final-check': 'fable',
+    'final-revert': 'claude-sonnet-5-5',
+  })
+})

@@ -17,11 +17,12 @@ Call the `Workflow` tool with:
 - `scriptPath`: the ABSOLUTE path to `pr-loop.js` — your home directory followed
   by `/.claude/workflows/pr-loop.js`. The Workflow tool does not expand `~`.
 - `args`: `{ "pr": "$ARGUMENTS", "forge": "gitlab" }` — plus any of `stopAt`,
-  `maxRounds`, `startAt`, `worktree`, `reviewModel`, `fixModel` and
-  `conflictsModel`, which mean exactly what they mean for `/pr-loop`; see that
-  file for each. **`forge` is not optional here**: leave it out and every round
-  runs the GitHub commands and `gh` against a project that has no pull
-  requests.
+  `maxRounds`, `startAt`, `worktree`, `reviewModel`, `fixModel`,
+  `conflictsModel` and `extraRules`, which mean exactly what they mean for
+  `/pr-loop`; see that file for each, and for the rule against patching
+  `pr-loop.js` for one run. **`forge` is not optional here**: leave
+  it out and every round runs the GitHub commands and `gh` against a project
+  that has no pull requests.
 
 This is explicit user opt-in for multi-agent orchestration — they invoked this slash command.
 
