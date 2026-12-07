@@ -17,7 +17,8 @@
 # reads UNSTABLE on a draft that merges cleanly.
 # GitLab: MERGEABLE when has_conflicts is false and detailed_merge_status is
 # settled. It need not be `mergeable`: a draft reads draft_status, a red
-# pipeline ci_must_pass, and both still merge without conflicts.
+# pipeline ci_must_pass, and both still merge without conflicts. A reply with no
+# detailed_merge_status (GitLab before 15.6) is not settled: UNKNOWN.
 set -uo pipefail
 pr=${1:?usage: pr-mergeable.sh <pr-number> [--forge gitlab]}
 forge=github
@@ -28,7 +29,7 @@ if [ "$forge" = gitlab ]; then
   eval "$settings"
   read_once() {
     glab api "projects/$GITLAB_PROJECT/merge_requests/$pr" | jq -er '
-      if (.detailed_merge_status | IN("checking", "unchecked", "preparing")) then "UNKNOWN"
+      if (.detailed_merge_status | IN(null, "checking", "unchecked", "preparing")) then "UNKNOWN"
       elif .has_conflicts or .detailed_merge_status == "conflict" then "CONFLICTING"
       else "MERGEABLE" end'
   }

@@ -65,4 +65,14 @@ done
 UNSETTLED=1 gitlab true conflict
 [ "$code/$out/$reads" = "0/CONFLICTING/2" ] || fail "gitlab settles: $code/$out/$reads"
 
+# A reply with no detailed_merge_status says nothing settled, so it is UNKNOWN
+# and never MERGEABLE, the one word that skips the conflicts agent.
+GLAB_REPLY='{"has_conflicts":false,"merge_status":"checking"}' PR_MERGEABLE_TRIES=2 run 12 --forge gitlab
+[ "$code/$out/$reads" = "0/UNKNOWN/2" ] || fail "gitlab no detailed status: $code/$out/$reads"
+
+# glab failing with a JSON error body prints nothing and exits 1.
+printf '#!/usr/bin/env bash\necho %s\nexit 1\n' "'{\"message\":\"404 Not found\"}'" > "$work/bin/glab"
+run 12 --forge gitlab
+[ "$code/$out" = "1/" ] || fail "gitlab unreachable: $code/$out"
+
 echo "pr-mergeable.sh: all checks passed"
