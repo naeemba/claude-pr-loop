@@ -79,4 +79,9 @@ DASHBOARD_COMMAND= GH_UNSETTLED=2 GH_MERGEABLE=CONFLICTING run
 DASHBOARD_COMMAND= GH_UNSETTLED=99 PR_MERGEABLE_TRIES=2 run
 [ "$code" = 1 ] && [ "$(calls 'pr ready')" = 0 ] || fail "never settled: $code/$out"
 
+# Called through a link, it still finds pr-mergeable.sh beside the real file.
+mkdir "$work/linked" && ln -s "$script" "$work/linked/pr-ready.sh"
+script=$work/linked/pr-ready.sh DASHBOARD_COMMAND= run
+[ "$code" = 0 ] || fail "pr-ready.sh through a link: $code/$out"
+
 echo "pr-ready.sh: all checks passed"
