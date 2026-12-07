@@ -203,14 +203,14 @@ const REVIEW_SCHEMA = {
     blockedOnHuman: {
       type: 'array',
       items: { type: 'string' },
-      description: `One line per unresolved thread that is waiting on a PERSON, not on a code change: raised by a different author, and the most recent comment is a reply from your side, so the ball is in their court. Format: "path:line — who raised it — what it is waiting on". A thread whose last comment is theirs is NOT blocked — it is a finding, and it belongs in the fix round. Each thread appears in at most one list: if it would also qualify for remainingAtOrBelowFloor, put it here instead. Empty array if there are none.`,
+      description: `One line per unresolved thread that is waiting on a PERSON, not on a code change: raised by a different author, and the most recent comment is a reply from your side, so the ball is in their court. Format: "path:line — who raised it — what it is waiting on". A thread your prompt lists as waiting on access goes here too, as its line copied verbatim. Any other thread whose last comment is theirs is NOT blocked — it is a finding, and it belongs in the fix round. Each thread appears in at most one list: if it would also qualify for remainingAtOrBelowFloor, put it here instead. Empty array if there are none.`,
     },
   },
 }
 
 const FIX_SCHEMA = {
   type: 'object',
-  required: ['summary', 'commitShas', 'pushed', 'findings'],
+  required: ['summary', 'commitShas', 'pushed', 'findings', 'needsAccess'],
   properties: {
     summary: { type: 'string', description: '1-3 sentence summary of fixes applied and pushed. Name any thread you rejected but left open because a different author raised it — those need a human answer.' },
     commitShas: { type: 'array', items: { type: 'string' }, description: 'Short SHAs of commits pushed this round.' },
@@ -231,6 +231,21 @@ const FIX_SCHEMA = {
           outcome: { type: 'string', enum: ['addressed', 'rejected'] },
           sha: { type: 'string', description: 'Short SHA of the commit that fixed it. Empty string when rejected.' },
           reason: { type: 'string', description: 'Why you did not fix it, in one sentence. Empty string when addressed.' },
+        },
+      },
+    },
+    // A thread like this cannot be closed by any later round either, so the
+    // loop hands it to a person instead of re-reviewing it round after round.
+    needsAccess: {
+      type: 'array',
+      description: 'One entry per thread that stays open because closing it needs access this session does not have: an API key or secret, a sign-in, a service or machine you cannot reach. List it every round it stays open for that reason, even if you fixed part of it or said so on the thread before (do not reply again). Not for a thread you simply disagree with — that is a rejection. Empty array if there are none.',
+      items: {
+        type: 'object',
+        required: ['threadId', 'path', 'access'],
+        properties: {
+          threadId: { type: 'string', description: 'The thread id the unresolved-threads script prints.' },
+          path: { type: 'string', description: 'path:line the thread is on.' },
+          access: { type: 'string', description: 'The access it needs and what a person must do with it, in one sentence.' },
         },
       },
     },
@@ -294,6 +309,25 @@ re-review follows. ${CHECK_ONLY_FOLLOWS}
 const history = []
 const commitShas = []
 let blockedOnHuman = []
+// Thread id -> line, for every thread a fix round said needs access it lacks.
+// Each re-review is told to count these as waiting on a person, so they stop
+// holding the loop above the floor. On PR #11 two such threads ran it four
+// rounds, each fix round repeating that it had no API key.
+const waitingOnAccess = new Map()
+
+const accessNote = () => (waitingOnAccess.size
+  ? `\n\nThese threads wait on a person: a fix round could not close them without access this loop does not have. While one is still unresolved, list it in blockedOnHuman by copying its line verbatim, and post nothing more on it.\n${[...waitingOnAccess.values()].map((line) => `- ${line}`).join('\n')}`
+  : '')
+
+// Marks the round's access-blocked threads as waiting on a person, so the
+// result names them even when the run ends on this fix round.
+const recordNeedsAccess = (needsAccess) => {
+  for (const { threadId, path, access } of needsAccess) {
+    const line = `${threadId} — ${clipStart(path, 60)} — waiting on a person: ${clip(access, 140)}`
+    if (!waitingOnAccess.has(threadId)) waitingOnAccess.set(threadId, line)
+    if (!blockedOnHuman.some((existing) => existing.includes(threadId))) blockedOnHuman = [...blockedOnHuman, line]
+  }
+}
 
 // agent() returns null on a terminal API error (e.g. 529) and THROWS when the
 // subagent ends its turn without calling StructuredOutput (it happens when the
@@ -540,7 +574,7 @@ const runLoop = async () => {
     phase(`Round ${round}: ${isFirstRound ? 'Review' : 'Re-review'}`)
 
     const review = await runAgentWithRetry(
-      `${runCommand(isFirstRound ? FORGE.review : FORGE.rereview)}\n\n${reviewSuffix}`,
+      `${runCommand(isFirstRound ? FORGE.review : FORGE.rereview)}\n\n${reviewSuffix}${accessNote()}`,
       modelOptions(REVIEW_MODEL, {
         label: isFirstRound ? 'review-r1' : `re-review-r${round}`,
         schema: REVIEW_SCHEMA,
@@ -609,6 +643,7 @@ const runLoop = async () => {
     const addressed = fix.findings.filter((finding) => finding.outcome === 'addressed')
     const rejected = fix.findings.length - addressed.length
     commitShas.push(...fix.commitShas)
+    recordNeedsAccess(fix.needsAccess)
     lastFix = { round, commitShas: fix.commitShas, addressed }
     history.push({
       round,
@@ -629,7 +664,13 @@ const runLoop = async () => {
       return { status: 'floor-addressed', stopAt: STOP_AT, rounds: round, floorThreads, lastFix }
     }
 
+    // Nothing fixed or rejected means nothing for a re-review to verify. When
+    // what is left needs access the loop lacks, say so rather than no-progress.
     if (fix.findings.length === 0) {
+      if (fix.needsAccess.length) {
+        log(`Round ${round} fix: ${fix.needsAccess.length} thread${fix.needsAccess.length === 1 ? '' : 's'} need access this loop lacks; stopping for a person.`)
+        return { status: 'waiting-on-person', rounds: round, lastFix }
+      }
       log(`No progress in round ${round} fix. Exiting to avoid infinite loop.`)
       return { status: 'no-progress', rounds: round, lastFix }
     }

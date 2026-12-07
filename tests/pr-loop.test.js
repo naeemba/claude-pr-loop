@@ -88,6 +88,7 @@ test('the result keeps every commit but only a short line per agent', async () =
     commitShas: ['abc1234', 'def5678'],
     pushed: true,
     findings: [renameFinding, typoRejection],
+    needsAccess: [],
   }
   const check = { summary: longSummary, verdicts: [{ sha: 'abc1234', accepted: true, threads: [], reason: 'ok' }] }
   const { result } = await runWith('13', { conflicts: cleanMerge, 'review-r1': review, 'fix-r1': fix, 'final-check': check })
@@ -125,7 +126,7 @@ test('a commit the check returns no verdict for is unverified, not accepted', as
 
 test('an agent error still reports the commits earlier rounds pushed', async () => {
   const review = { ...cleanReview, unresolvedCommentsRemaining: 1 }
-  const fix = { summary: 'fixed', commitShas: ['abc1234'], pushed: true, findings: [renameFinding] }
+  const fix = { summary: 'fixed', commitShas: ['abc1234'], pushed: true, findings: [renameFinding], needsAccess: [] }
   const { result } = await runWith('13', {
     conflicts: cleanMerge,
     'review-r1': review,
@@ -139,7 +140,7 @@ test('an agent error still reports the commits earlier rounds pushed', async () 
 })
 
 test('review rounds pin opus at high effort, fix and conflicts stay on the session', async () => {
-  const fix = { summary: 'fixed', commitShas: [], pushed: true, findings: [renameFinding] }
+  const fix = { summary: 'fixed', commitShas: [], pushed: true, findings: [renameFinding], needsAccess: [] }
   const { calls } = await runWith('13', { conflicts: cleanMerge, 'review-r1': floorReview, 'fix-r1': fix })
   const byLabel = Object.fromEntries(calls.map((call) => [call.label, call.options]))
   assert.equal(byLabel['review-r1'].model, 'opus')
@@ -151,7 +152,7 @@ test('review rounds pin opus at high effort, fix and conflicts stay on the sessi
 })
 
 test('a pinned fix model runs at low effort, a session review model drops both keys', async () => {
-  const fix = { summary: 'fixed', commitShas: [], pushed: true, findings: [renameFinding] }
+  const fix = { summary: 'fixed', commitShas: [], pushed: true, findings: [renameFinding], needsAccess: [] }
   const { calls } = await runWith(
     { pr: '13', fixModel: 'sonnet', reviewModel: null },
     { conflicts: cleanMerge, 'review-r1': floorReview, 'fix-r1': fix },
@@ -184,6 +185,7 @@ const pushingFix = {
   commitShas: ['abc1234'],
   pushed: true,
   findings: [renameFinding],
+  needsAccess: [],
 }
 const verdict = (accepted) => ({
   summary: 'checked',
@@ -344,4 +346,44 @@ test('every fix round lists its findings, clipped, and an empty list is no progr
   assert.match(fixes[0].findings[1], /^b\.ts:2 — \[nit\] — t{59}… — rejected: r{99}…$/)
   assert.ok(fixes[0].findings[2].startsWith('…/features/reminders/components/reminder-form-dialog.tsx:142 — '))
   assert.deepEqual(fixes[1].findings, [])
+})
+
+const keyThread = { threadId: 'T9', path: 'tech_news.py:76', access: 'needs OPENROUTER_API_KEY to run python3 probe.py main HEAD' }
+const keyLine = 'T9 — tech_news.py:76 — waiting on a person: needs OPENROUTER_API_KEY to run python3 probe.py main HEAD'
+
+test('a thread the fixer cannot reach is waiting on a person from the next re-review on', async () => {
+  // PR #11: a [medium] thread needed an API key, so it held the loop above the floor for four rounds.
+  const review = { ...cleanReview, unresolvedCommentsRemaining: 3 }
+  const rereview = {
+    ...cleanReview,
+    unresolvedCommentsRemaining: 2,
+    remainingAtOrBelowFloor: ['b.ts:2 — [low] — rewrap'],
+    blockedOnHuman: [keyLine],
+  }
+  const { result, calls } = await runWith('11', {
+    conflicts: cleanMerge,
+    'review-r1': review,
+    'fix-r1': { ...pushingFix, needsAccess: [keyThread] },
+    're-review-r2': rereview,
+    'fix-r2': { ...pushingFix, commitShas: ['def5678'], needsAccess: [keyThread] },
+    'final-check': { summary: 'ok', verdicts: [{ sha: 'def5678', accepted: true, threads: [], reason: 'ok' }] },
+  })
+  assert.doesNotMatch(calls.find((call) => call.label === 'review-r1').prompt, /wait on a person/)
+  const rereviewPrompt = calls.find((call) => call.label === 're-review-r2').prompt
+  assert.ok(rereviewPrompt.includes(`- ${keyLine}`))
+  assert.equal(result.status, 'floor-addressed')
+  assert.equal(result.rounds, 2)
+  assert.deepEqual(result.blockedOnHuman, [keyLine])
+})
+
+test('a fix round left with only threads it cannot reach stops the loop instead of re-reviewing', async () => {
+  const review = { ...cleanReview, unresolvedCommentsRemaining: 1 }
+  const { result, calls } = await runWith('11', {
+    conflicts: cleanMerge,
+    'review-r1': review,
+    'fix-r1': { ...pushingFix, commitShas: [], pushed: false, findings: [], needsAccess: [keyThread] },
+  })
+  assert.equal(result.status, 'waiting-on-person')
+  assert.deepEqual(calls.map((call) => call.label), ['conflicts', 'review-r1', 'fix-r1'])
+  assert.deepEqual(result.blockedOnHuman, [keyLine])
 })
