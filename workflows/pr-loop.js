@@ -143,10 +143,14 @@ IMPORTANT: Never mention Claude, Anthropic, or any AI tooling in commits, commen
 PR replies, or any other written artifact. Write as if a human authored the work.
 `.trim()
 
-// Under Dashboard a whole suite goes through its job queue, and the session's
-// own rule says to register it and end the turn to be woken with the result. A
-// subagent that ends its turn has ended its round. Goes to every round that
-// runs the repo's checks: conflicts, fix, final check, revert.
+// Under Dashboard a whole suite goes through its job queue. A current Dashboard
+// build tells every subagent the waiting form itself, at startup and again when
+// it refuses a bare suite, so there this paragraph repeats a contract Dashboard
+// owns. It stays as a fallback for a build that names only the main session's
+// form, register and end the turn: a subagent that ends its turn has ended its
+// round. If Dashboard changes the command, change it here or delete this. Goes
+// to every round that runs the repo's checks: conflicts, fix, final check,
+// revert.
 const HEAVY_CHECKS = `
 When \`$DASHBOARD_COMMAND\` is set, run a whole test suite, build, type-check or
 lint through Dashboard's job queue as
