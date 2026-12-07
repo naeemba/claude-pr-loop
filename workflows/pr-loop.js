@@ -320,8 +320,9 @@ const accessNote = () => (waitingOnAccess.size
   : '')
 
 // A reviewer may rephrase an access line without the thread id, so the
-// thread's path:line names it too.
-const namesThread = (line, { threadId, path }) => (threadId && line.includes(threadId)) || (path && line.includes(path))
+// thread's path:line names it too. Whole fields, not substrings: `a.py:7` is
+// inside `a.py:76`, and that is another thread.
+const namesThread = (line, { threadId, path }) => line.split(' — ').some((part) => part === threadId || part === path)
 
 // Marks the round's access-blocked threads as waiting on a person, so the
 // result names them even when the run ends on this fix round, and unmarks one

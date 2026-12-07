@@ -429,3 +429,15 @@ test('an access thread the reviewer rephrased without its id is listed once', as
   assert.equal(result.status, 'floor-addressed')
   assert.deepEqual(result.blockedOnHuman, [rephrased])
 })
+
+test('a person\'s thread whose line number starts with the same digits is a different thread', async () => {
+  const aliceLine = 'tech_news.py:76 — alice — waiting on her answer about the cache'
+  const shortThread = { ...keyThread, path: 'tech_news.py:7', access: 'needs OPENROUTER_API_KEY' }
+  const { result } = await runWith('11', {
+    conflicts: cleanMerge,
+    'review-r1': { ...cleanReview, unresolvedCommentsRemaining: 2, blockedOnHuman: [aliceLine] },
+    'fix-r1': { ...pushingFix, commitShas: [], pushed: false, findings: [], needsAccess: [shortThread] },
+  })
+  assert.equal(result.status, 'waiting-on-person')
+  assert.deepEqual(result.blockedOnHuman, [aliceLine, 'T9 — tech_news.py:7 — waiting on a person: needs OPENROUTER_API_KEY'])
+})
