@@ -176,7 +176,7 @@ for counts, then decides for itself:
 - **`agent-error`** — a round's agent failed three times. The result still
   lists every commit earlier rounds pushed.
 
-Four details that matter more than they look:
+Five details that matter more than they look:
 
 **An untagged thread always counts as above the floor.** A teammate's plain
 comment carries no severity tag, and it must never be the thing that ends the
@@ -188,6 +188,12 @@ Left in the count, it spawns a fix agent with nothing to do every remaining
 round. Every status reports these separately in `blockedOnHuman`. A thread whose
 last comment is *theirs* is not blocked: it's a finding, and the fix round owns
 it.
+
+**Every fix round says what it did, one line per thread.** Its `history` entry
+carries `findings`: path, severity, what the thread asked, and either the commit
+that fixed it or why it was rejected. Its `addressed` and `rejected` counts are
+counted from those lines, so the two can never disagree. Titles and reasons are
+clipped so a full run still comes back whole.
 
 **Convergence is derived, not self-reported.** The subagent reports raw counts —
 how many comments it posted, how many threads the script printed. Whether that

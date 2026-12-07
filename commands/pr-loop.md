@@ -198,20 +198,23 @@ PR that conflicts again. The loop does not check a second time.
 > either changes.
 
 Summarize from the returned result alone: `history` holds counts per agent,
-`commitShas` every commit. Do not open the task output files.
+and each fix entry's `findings` one line per thread that round fixed or
+rejected — `path:line — [severity] — what it asked — addressed in <sha>` or
+`… — rejected: <why>`. `commitShas` holds every commit. Do not open the task
+output files.
 
 When the workflow returns, summarize:
 - Final status (`conflicts-unresolved` / `converged` / `floor-addressed` / `stopped-at-floor` / `no-progress` / `max-rounds-hit` / `agent-error`)
 - Number of rounds run
 - The commits pushed, from `commitShas`. On `agent-error`, lead with these:
   they are on the branch, and the round meant to review them never ran.
-- Anything notable from the round history
+- What each fix round did, from its `findings` lines
 
 `floor-addressed` is the normal quiet ending: only a tail at or below `stopAt`
 was left — name the actual floor from the result, since it may be higher than
 the `low` default — the final fix pass took it, and no re-review followed. List
 every thread in `floorThreads` — path, line, tag, what it asks for — and mark
-the ones named in the last `history` entry's `rejectedThreads` as rejected,
+the ones the last `history` entry's `findings` mark rejected as rejected,
 with the reason given there. Those are still open. Give that entry's
 `addressed`/`rejected` too: if both are zero, the final round did nothing and
 every thread on the list is untouched — say that outright. Then give the

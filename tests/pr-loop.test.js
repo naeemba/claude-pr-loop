@@ -40,6 +40,11 @@ const cleanReview = {
   blockedOnHuman: [],
 }
 
+const renameFinding = { threadId: 'T1', path: 'a.ts:1', severity: 'low', title: 'rename', outcome: 'addressed', sha: 'abc1234', reason: '' }
+const typoRejection = {
+  threadId: 'T2', path: 'b.ts:2', severity: 'nit', title: 'typo', outcome: 'rejected', sha: '', reason: 'the typo is the upstream API spelling',
+}
+
 const floorReview = { ...cleanReview, unresolvedCommentsRemaining: 1, remainingAtOrBelowFloor: ['a.ts:1 — [low] — rename'] }
 
 test('an unresolved conflict stops the run before any review', async () => {
@@ -81,18 +86,22 @@ test('the result keeps every commit but only a short line per agent', async () =
   const fix = {
     summary: longSummary,
     commitShas: ['abc1234', 'def5678'],
-    addressed: 1,
-    rejected: 1,
     pushed: true,
-    rejectedThreads: ['b.ts:2 — the typo is the upstream API spelling'],
-    addressedThreads: ['T1 — a.ts:1 — abc1234 — rename'],
+    findings: [renameFinding, typoRejection],
   }
   const check = { summary: longSummary, verdicts: [{ sha: 'abc1234', accepted: true, threads: [], reason: 'ok' }] }
   const { result } = await runWith('13', { conflicts: cleanMerge, 'review-r1': review, 'fix-r1': fix, 'final-check': check })
   assert.equal(result.status, 'floor-addressed')
   assert.deepEqual(result.commitShas, ['abc1234', 'def5678'])
   assert.deepEqual(result.history.map((entry) => entry.stage), ['review', 'fix', 'final-check'])
-  assert.deepEqual(result.history[1].rejectedThreads, fix.rejectedThreads)
+  assert.deepEqual(result.history[1], {
+    round: 1,
+    stage: 'fix',
+    addressed: 1,
+    rejected: 1,
+    commits: 2,
+    findings: ['a.ts:1 — [low] — rename — addressed in abc1234', 'b.ts:2 — [nit] — typo — rejected: the typo is the upstream API spelling'],
+  })
   assert.ok(JSON.stringify(result).length < 2048)
 })
 
@@ -116,7 +125,7 @@ test('a commit the check returns no verdict for is unverified, not accepted', as
 
 test('an agent error still reports the commits earlier rounds pushed', async () => {
   const review = { ...cleanReview, unresolvedCommentsRemaining: 1 }
-  const fix = { summary: 'fixed', commitShas: ['abc1234'], addressed: 1, rejected: 0, pushed: true, rejectedThreads: [], addressedThreads: [] }
+  const fix = { summary: 'fixed', commitShas: ['abc1234'], pushed: true, findings: [renameFinding] }
   const { result } = await runWith('13', {
     conflicts: cleanMerge,
     'review-r1': review,
@@ -130,7 +139,7 @@ test('an agent error still reports the commits earlier rounds pushed', async () 
 })
 
 test('review rounds pin opus at high effort, fix and conflicts stay on the session', async () => {
-  const fix = { summary: 'fixed', commitShas: [], addressed: 1, rejected: 0, pushed: true, rejectedThreads: [], addressedThreads: [] }
+  const fix = { summary: 'fixed', commitShas: [], pushed: true, findings: [renameFinding] }
   const { calls } = await runWith('13', { conflicts: cleanMerge, 'review-r1': floorReview, 'fix-r1': fix })
   const byLabel = Object.fromEntries(calls.map((call) => [call.label, call.options]))
   assert.equal(byLabel['review-r1'].model, 'opus')
@@ -142,7 +151,7 @@ test('review rounds pin opus at high effort, fix and conflicts stay on the sessi
 })
 
 test('a pinned fix model runs at low effort, a session review model drops both keys', async () => {
-  const fix = { summary: 'fixed', commitShas: [], addressed: 1, rejected: 0, pushed: true, rejectedThreads: [], addressedThreads: [] }
+  const fix = { summary: 'fixed', commitShas: [], pushed: true, findings: [renameFinding] }
   const { calls } = await runWith(
     { pr: '13', fixModel: 'sonnet', reviewModel: null },
     { conflicts: cleanMerge, 'review-r1': floorReview, 'fix-r1': fix },
@@ -173,11 +182,8 @@ test('a conflict step that never answers still lets the rounds run', async () =>
 const pushingFix = {
   summary: 'fixed',
   commitShas: ['abc1234'],
-  addressed: 1,
-  rejected: 0,
   pushed: true,
-  rejectedThreads: [],
-  addressedThreads: ['T1 — a.ts:1 — abc1234 — rename'],
+  findings: [renameFinding],
 }
 const verdict = (accepted) => ({
   summary: 'checked',
@@ -319,4 +325,22 @@ test('every agent takes its model from reviewModel, fixModel and conflictsModel'
     'final-check': 'fable',
     'final-revert': 'claude-sonnet-5-5',
   })
+})
+
+test('every fix round lists its findings, clipped, and an empty list is no progress', async () => {
+  const review = { ...cleanReview, unresolvedCommentsRemaining: 2 }
+  const longRejection = { ...typoRejection, title: 't'.repeat(500), reason: 'r'.repeat(500) }
+  const { result } = await runWith('13', {
+    conflicts: cleanMerge,
+    'review-r1': review,
+    'fix-r1': { ...pushingFix, findings: [renameFinding, longRejection] },
+    're-review-r2': review,
+    'fix-r2': { ...pushingFix, commitShas: [], pushed: false, findings: [] },
+  })
+  assert.equal(result.status, 'no-progress')
+  const fixes = result.history.filter((entry) => entry.stage === 'fix')
+  assert.deepEqual(fixes.map((entry) => [entry.round, entry.addressed, entry.rejected]), [[1, 1, 1], [2, 0, 0]])
+  assert.equal(fixes[0].findings[0], 'a.ts:1 — [low] — rename — addressed in abc1234')
+  assert.match(fixes[0].findings[1], /^b\.ts:2 — \[nit\] — t{79}… — rejected: r{119}…$/)
+  assert.deepEqual(fixes[1].findings, [])
 })
