@@ -26,18 +26,15 @@ forge=github
 if [ "$forge" = gitlab ]; then
   settings=$("$(dirname "$0")/gitlab-remote.sh") || exit 1
   eval "$settings"
-fi
-
-read_once() {
-  if [ "$forge" = gitlab ]; then
+  read_once() {
     glab api "projects/$GITLAB_PROJECT/merge_requests/$pr" | jq -er '
       if (.detailed_merge_status | IN("checking", "unchecked", "preparing")) then "UNKNOWN"
-      elif .has_conflicts then "CONFLICTING"
+      elif .has_conflicts or .detailed_merge_status == "conflict" then "CONFLICTING"
       else "MERGEABLE" end'
-  else
-    gh pr view "$pr" --json mergeable -q .mergeable
-  fi
-}
+  }
+else
+  read_once() { gh pr view "$pr" --json mergeable -q .mergeable; }
+fi
 
 tries=${PR_MERGEABLE_TRIES:-6} interval=${PR_MERGEABLE_INTERVAL:-5}
 for ((try = 1; ; try++)); do

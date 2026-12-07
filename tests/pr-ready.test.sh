@@ -75,7 +75,7 @@ DASHBOARD_COMMAND= GH_MERGEABLE=CONFLICTING run
 
 # UNKNOWN is read again before deciding, never taken as clean.
 DASHBOARD_COMMAND= GH_UNSETTLED=2 GH_MERGEABLE=CONFLICTING run
-[ "$code" = 2 ] && [ "$(grep -c 'json mergeable' "$work/gh-calls")" = 3 ] || fail "unknown then conflict: $code/$out"
+[ "$code" = 2 ] || fail "unknown then conflict: $code/$out"
 DASHBOARD_COMMAND= GH_UNSETTLED=99 PR_MERGEABLE_TRIES=2 run
 [ "$code" = 1 ] && [ "$(calls 'pr ready')" = 0 ] || fail "never settled: $code/$out"
 

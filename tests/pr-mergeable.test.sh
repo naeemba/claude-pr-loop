@@ -56,6 +56,7 @@ gitlab() { GLAB_REPLY="{\"has_conflicts\":$1,\"detailed_merge_status\":\"$2\"}" 
 gitlab false mergeable;    [ "$out" = MERGEABLE ] || fail "gitlab mergeable: $code/$out"
 gitlab false draft_status; [ "$out" = MERGEABLE ] || fail "gitlab draft: $code/$out"
 gitlab true conflict;      [ "$out" = CONFLICTING ] || fail "gitlab conflict: $code/$out"
+gitlab false conflict;     [ "$out" = CONFLICTING ] || fail "gitlab conflict status: $code/$out"
 grep -q 'projects/group%2Fproject/merge_requests/12' "$work/calls" || fail "gitlab read: $(cat "$work/calls")"
 for status in checking unchecked preparing; do
   PR_MERGEABLE_TRIES=2 gitlab false "$status"
