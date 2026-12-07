@@ -143,6 +143,24 @@ IMPORTANT: Never mention Claude, Anthropic, or any AI tooling in commits, commen
 PR replies, or any other written artifact. Write as if a human authored the work.
 `.trim()
 
+// Under Dashboard a whole suite goes through its job queue. A current Dashboard
+// build tells every subagent the waiting form itself, at startup and again when
+// it refuses a bare suite, so there this paragraph repeats a contract Dashboard
+// owns. It stays as a fallback for a build that names only the main session's
+// form, register and end the turn: a subagent that ends its turn has ended its
+// round. If Dashboard changes the command, change it here or delete this. Goes
+// to every round that runs the repo's checks: conflicts, fix, final check,
+// revert.
+const HEAVY_CHECKS = `
+When \`$DASHBOARD_COMMAND\` is set, run a whole test suite, build, type-check or
+lint through Dashboard's job queue as
+\`node "$DASHBOARD_COMMAND" job run --wait -- '<command>'\`, in a Bash call of its
+own with the timeout at 600000, never piped through tail and never in the
+background: it waits for the job and prints its result. Never register it
+without --wait; you cannot end your turn to be woken by it. When
+\`$DASHBOARD_COMMAND\` is unset, run the check directly.
+`.trim()
+
 // Each subagent executes the user's actual slash-command file — no paraphrase,
 // no extra review taxonomy, no self-judged convergence. The ONLY addition is a
 // structured count report at the end, which the script (not the reviewer) uses
@@ -274,6 +292,8 @@ const fixSuffix = `
 After the command is fully executed, ensure any commits are pushed to the PR
 branch, then return a structured result via the StructuredOutput tool.
 If the forge API is temporarily unavailable, retry with backoff before giving up.
+
+${HEAVY_CHECKS}
 `.trim()
 
 // The last fix round is not followed by a re-review, only by the check-only
@@ -398,7 +418,7 @@ const CONFLICT_SCHEMA = {
 
 const resolveConflicts = async () => {
   phase('Conflicts')
-  const result = await runAgentWithRetry(runCommand(FORGE.conflicts), modelOptions(CONFLICTS_MODEL, {
+  const result = await runAgentWithRetry(`${runCommand(FORGE.conflicts)}\n\n${HEAVY_CHECKS}`, modelOptions(CONFLICTS_MODEL, {
     label: 'conflicts',
     schema: CONFLICT_SCHEMA,
     isolation: ISOLATION,
@@ -488,6 +508,8 @@ Reject only for a concrete failure you can name. A different way you would have
 written it is not one. Check only these commits; anything else on the branch is
 not yours to judge.
 
+${HEAVY_CHECKS}
+
 ${neverTheLoop('this check and nothing else')}
 
 ${NO_ATTRIBUTION}
@@ -513,6 +535,8 @@ Undo them, and fix nothing:
    that it needs a person. Reply the way ${FORGE.address} replies. If the thread
    is resolved, reopen it:
    \`${FORGE.reopenCommand}\`
+
+${HEAVY_CHECKS}
 
 ${neverTheLoop('this revert and nothing else')}
 

@@ -326,6 +326,14 @@ not to mention AI tooling in commits or replies. That's a personal preference.
 Delete the constant and its two uses if you'd rather have AI-authored commits
 labelled as such.
 
+**`pr-loop.js` injects a `HEAVY_CHECKS` instruction** telling every round that
+runs the repo's checks to send a whole suite through Dashboard's job queue with
+`job run --wait` when `DASHBOARD_COMMAND` is set. A current Dashboard build
+already tells its subagents the same thing, so this is a fallback for an older
+one, and a copy that goes stale if Dashboard changes the command. Delete the
+constant and its four uses if you don't run under Dashboard, or once every
+build you use gives the instruction itself.
+
 **`pr-address` never resolves threads, by design.** The fixer replies with a
 commit SHA and leaves the thread open; only `pr-rereview` resolves, and only
 after opening the file at that SHA and checking. An unverified "fixed"
