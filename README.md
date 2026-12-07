@@ -48,11 +48,12 @@ opinion of its own work.
 | `workflows/pr-loop.js` | The loop engine, shared by both forges. Spawns one fresh subagent per role per round and decides when to stop. |
 | `scripts/pr-unresolved-threads.sh` | Prints a PR's unresolved review threads as JSON. |
 | `scripts/pr-wait-checks.sh` | Waits for CI on a PR's head commit: Dashboard's `pr wait` when available, else `gh run watch` on that commit's runs, where a run with every job skipped counts as no run yet, never as a pass. |
-| `scripts/pr-ready.sh` | Marks a draft PR ready, refusing one that conflicts with its base so the base is merged while it is still a draft: reads `mergeable` with gh first, then marks ready with Dashboard's `pr ready` when available, else `gh pr ready`. |
+| `scripts/pr-mergeable.sh` | Prints MERGEABLE, CONFLICTING or UNKNOWN for a PR, or with `--forge gitlab` an MR, reading again while the forge is still working it out. The loop commands pass its word to the workflow. |
+| `scripts/pr-ready.sh` | Marks a draft PR ready, refusing one that conflicts with its base so the base is merged while it is still a draft: reads `mergeable` with `pr-mergeable.sh` first, then marks ready with Dashboard's `pr ready` when available, else `gh pr ready`. |
 | `scripts/mr-unresolved-threads.sh` | The same for a GitLab MR. |
 | `scripts/gitlab-remote.sh` | Works out which remote is the GitLab one, for repos that keep GitHub on `origin` and GitLab on a second remote. |
 | `install.sh` | Links all of the above into `~/.claude`, one file at a time, and copies the workflow. |
-| `tests/`, `install.test.sh` | Self-checks for the workflow, the GitLab thread lister, the CI wait, marking ready and the install script. |
+| `tests/`, `install.test.sh` | Self-checks for the workflow, the GitLab thread lister, the CI wait, the mergeable read, marking ready and the install script. |
 
 The review, re-review, address and conflicts commands work standalone. You don't need the loop to use them.
 
@@ -239,11 +240,13 @@ Pass an object instead of a bare number:
 | `conflictsModel` | `inherit` | Model for the conflict step. |
 | `extraRules` | — | A string of rules for this run, appended to every agent's prompt and winning over the command files where they differ, never over the loop's own limits (a check that never fixes, never starting the loop, no attribution): the diff's scope, "never rebase", how to run the tests. Use it instead of copying or patching `pr-loop.js`. |
 | `forge: "gitlab"` | `github` | Set by `/mr-loop`. Not optional there. |
+| `mergeable` | — | The word `pr-mergeable.sh` printed, passed by both loop commands. `MERGEABLE` skips the conflict agent; anything else runs it. |
 
 ### Conflicts first
 
-Before round 1, one agent asks the forge whether the change conflicts with its
-base. If it does, it merges the base in — never a rebase, which would drop every
+Before round 1, the command asks the forge with `pr-mergeable.sh` whether the
+change conflicts with its base. If the forge says it merges cleanly, no agent
+starts. Otherwise one agent asks again, and if it conflicts, it merges the base in — never a rebase, which would drop every
 inline thread — resolves by hand, runs the repo's checks and pushes. The rounds
 then review the merge like any other commit. If it can't tell which side wins,
 it aborts and the run stops with `conflicts-unresolved`.
@@ -358,6 +361,7 @@ node --test tests/pr-loop.test.js
 ./install.test.sh
 tests/mr-unresolved-threads.test.sh
 tests/pr-wait-checks.test.sh
+tests/pr-mergeable.test.sh
 tests/pr-ready.test.sh
 ```
 

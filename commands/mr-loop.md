@@ -16,7 +16,12 @@ If it fails, stop and tell the user to re-run `./install.sh` in the checkout.
 Call the `Workflow` tool with:
 - `scriptPath`: the ABSOLUTE path to `pr-loop.js` — your home directory followed
   by `/.claude/workflows/pr-loop.js`. The Workflow tool does not expand `~`.
-- `args`: `{ "pr": "$ARGUMENTS", "forge": "gitlab" }` — plus any of `stopAt`,
+- `args`: `{ "pr": "$ARGUMENTS", "forge": "gitlab", "mergeable": "<word>" }`,
+  where the word is what `~/.claude/scripts/pr-mergeable.sh $ARGUMENTS --forge
+  gitlab` prints (MERGEABLE, CONFLICTING or UNKNOWN). Run it in the same Bash
+  call as the auth check below, after it; the workflow cannot run commands,
+  and MERGEABLE spares it the conflict agent. If the script fails, pass no
+  word. Plus any of `stopAt`,
   `maxRounds`, `startAt`, `worktree`, `reviewModel`, `fixModel`,
   `conflictsModel` and `extraRules`, which mean exactly what they mean for
   `/pr-loop`; see that file for each, and for the rule against patching

@@ -21,8 +21,10 @@ listens to them. The gate is the draft flag the CI workflows already skip on.
 
 Before calling the Workflow tool:
 
-1. Read `gh pr view $ARGUMENTS --json isDraft,headRefName`. Remember whether it
-   was a draft.
+1. In one Bash call, read `gh pr view $ARGUMENTS --json isDraft,headRefName`
+   and run `~/.claude/scripts/pr-mergeable.sh $ARGUMENTS`. Remember whether it
+   was a draft, and the script's one word (MERGEABLE, CONFLICTING or UNKNOWN)
+   for `mergeable` in the Workflow args. If the script failed, pass no word.
 2. If it was not a draft: `gh pr ready $ARGUMENTS --undo`. Do not cancel runs
    already going: one in progress finishes on a stale head, which does no harm.
 3. Post `gh pr comment $ARGUMENTS --body "Review loop started. Fix commits
@@ -51,8 +53,8 @@ mark it ready with `~/.claude/scripts/pr-ready.sh <n>`, never `gh pr ready`.
 Call the `Workflow` tool with:
 - `scriptPath`: the ABSOLUTE path to `pr-loop.js` — your home directory followed
   by `/.claude/workflows/pr-loop.js`. The Workflow tool does not expand `~`.
-- `args`: `"$ARGUMENTS"` — or an object when the invocation asks for more than
-  the defaults:
+- `args`: `{ "pr": "$ARGUMENTS", "mergeable": "<word from step 1>" }`, plus
+  any of these the invocation asks for:
   - `stopAt` — the severity floor the loop stops at, default `low` (see below)
   - `maxRounds` — the round cap, default 6
   - `startAt: "rereview"` — begin round 1 with `/pr-rereview` instead of
@@ -186,9 +188,11 @@ reasons are in `blockedOnHuman`.
 
 ## Conflicts
 
-Before the first review, one agent asks the forge whether the PR conflicts with
-its base branch. If it does, the agent merges the base branch in and resolves the
-conflicts by hand. The rounds then review and fix the merged code, so the merge
+Before the first review, the loop needs to know whether the PR conflicts with
+its base branch. When the `mergeable` word from step 1 is MERGEABLE, the forge
+has already said it does not, and no agent starts. Any other word, or none, and
+one agent asks the forge again; if it conflicts, the agent merges the base
+branch in and resolves the conflicts by hand. The rounds then review and fix the merged code, so the merge
 commit never lands on the branch with no review behind it.
 
 The rules for that merge live in `pr-conflicts.md` — merge never rebase, keep
