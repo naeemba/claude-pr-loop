@@ -210,25 +210,42 @@ const REVIEW_SCHEMA = {
 
 const FIX_SCHEMA = {
   type: 'object',
-  required: ['summary', 'commitShas', 'addressed', 'rejected', 'pushed', 'rejectedThreads', 'addressedThreads'],
+  required: ['summary', 'commitShas', 'pushed', 'findings'],
   properties: {
     summary: { type: 'string', description: '1-3 sentence summary of fixes applied and pushed. Name any thread you rejected but left open because a different author raised it — those need a human answer.' },
     commitShas: { type: 'array', items: { type: 'string' }, description: 'Short SHAs of commits pushed this round.' },
-    addressed: { type: 'integer', description: 'Comments resolved with a code fix + commit-SHA reply THIS round.' },
-    rejected: { type: 'integer', description: 'Comments you rejected THIS round — a fresh rejection reply, not one left from an earlier round. A thread you deliberately left alone because you already rejected it does not count; counting it again hides the fact that the round made no progress and keeps the loop spinning.' },
     pushed: { type: 'boolean', description: 'Whether commits were pushed to the PR branch this round.' },
-    rejectedThreads: {
+    // The loop counts addressed and rejected from this list, so a count and
+    // the lines behind it can never disagree.
+    findings: {
       type: 'array',
-      items: { type: 'string' },
-      description: 'One line per thread you rejected THIS round: "path:line — why you did not fix it". Empty array if you rejected nothing.',
-    },
-    addressedThreads: {
-      type: 'array',
-      items: { type: 'string' },
-      description: 'One line per thread you fixed THIS round: "<thread id> — path:line — <commit sha> — what it asked for". The thread id is the one the unresolved-threads script prints. Empty array if you fixed nothing.',
+      description: 'One entry per thread you fixed with a commit, or rejected with a fresh reply, THIS round. A thread you deliberately left alone because you already rejected it in an earlier round is not here; listing it again hides the fact that the round made no progress and keeps the loop spinning. Empty array if you did neither.',
+      items: {
+        type: 'object',
+        required: ['threadId', 'path', 'severity', 'title', 'outcome', 'sha', 'reason'],
+        properties: {
+          threadId: { type: 'string', description: 'The thread id the unresolved-threads script prints.' },
+          path: { type: 'string', description: 'path:line the thread is on.' },
+          severity: { type: 'string', description: 'The thread\'s severity tag exactly as written on it, or "untagged".' },
+          title: { type: 'string', description: 'What the thread asks for, in a few words.' },
+          outcome: { type: 'string', enum: ['addressed', 'rejected'] },
+          sha: { type: 'string', description: 'Short SHA of the commit that fixed it. Empty string when rejected.' },
+          reason: { type: 'string', description: 'Why you did not fix it, in one sentence. Empty string when addressed.' },
+        },
+      },
     },
   },
 }
+
+// One line per finding, each part clipped: nothing caps how many findings a
+// run has, so the line is what keeps the result short enough to arrive whole.
+// The full text is on the thread.
+const clip = (text, length) => (text.length > length ? `${text.slice(0, length - 1)}…` : text)
+// A path keeps its tail: the file name and line are what name the thread.
+const clipStart = (text, length) => (text.length > length ? `…${text.slice(1 - length)}` : text)
+const findingLine = (finding) => `${clipStart(finding.path, 60)} — [${clip(finding.severity, 10)}] — ${clip(finding.title, 60)} — ${
+  finding.outcome === 'addressed' ? `addressed in ${finding.sha}` : `rejected: ${clip(finding.reason, 100)}`
+}`
 
 const reviewSuffix = `
 After the command is fully executed, return a structured result via the
@@ -270,10 +287,10 @@ This is the LAST round: the loop hits its round limit after it, and no
 re-review follows. ${CHECK_ONLY_FOLLOWS}
 `.trim()
 
-// Counts per agent, not the agent's whole report. The result arrives as a task
-// notification, and a long one gets cut short, which sends the parent session
-// digging through task output files to find out what happened. The summaries
-// are already in the log.
+// Counts per agent, plus one short line per finding a fix round handled, not
+// the agent's whole report. The result arrives as a task notification, and a
+// long one gets cut short, which sends the parent session digging through task
+// output files to find out what happened. The summaries are already in the log.
 const history = []
 const commitShas = []
 let blockedOnHuman = []
@@ -405,7 +422,7 @@ The last fix round pushed these commits:
 ${fix.commitShas.map((sha) => `- ${sha}`).join('\n')}
 
 It reports fixing these threads ("<thread id> — path:line — sha — what it asked for"):
-${fix.addressedThreads.length ? fix.addressedThreads.map((line) => `- ${line}`).join('\n') : '- (none reported)'}
+${fix.addressed.length ? fix.addressed.map((finding) => `- ${finding.threadId} — ${finding.path} — ${finding.sha} — ${finding.title}`).join('\n') : '- (none reported)'}
 
 For each commit: fetch it and read \`git show <sha>\`. Its thread line above is
 the finding; open the thread itself (\`${FORGE.threadsScript} ${pr}\`) only when
@@ -589,28 +606,30 @@ const runLoop = async () => {
     )
     if (!fix) return { status: 'agent-error', stage: 'fix', rounds: round }
 
+    const addressed = fix.findings.filter((finding) => finding.outcome === 'addressed')
+    const rejected = fix.findings.length - addressed.length
     commitShas.push(...fix.commitShas)
-    lastFix = { round, ...fix }
+    lastFix = { round, commitShas: fix.commitShas, addressed }
     history.push({
       round,
       stage: 'fix',
-      addressed: fix.addressed,
-      rejected: fix.rejected,
+      addressed: addressed.length,
+      rejected,
       commits: fix.commitShas.length,
-      rejectedThreads: fix.rejectedThreads,
+      findings: fix.findings.map(findingLine),
     })
     log(
-      `Round ${round} fix: ${fix.summary} | addressed=${fix.addressed} rejected=${fix.rejected} commits=${fix.commitShas.length}`,
+      `Round ${round} fix: ${fix.summary} | addressed=${addressed.length} rejected=${rejected} commits=${fix.commitShas.length}`,
     )
 
     if (isFinalFix) {
       // `floorThreads` is what the final round was ASKED to do. What it actually
-      // did (addressed, rejected, rejectedThreads) is the last `history` entry,
-      // kept in one place so the result does not carry the list twice.
+      // did (addressed, rejected, findings) is the last `history` entry, kept in
+      // one place so the result does not carry the list twice.
       return { status: 'floor-addressed', stopAt: STOP_AT, rounds: round, floorThreads, lastFix }
     }
 
-    if (fix.addressed === 0 && fix.rejected === 0) {
+    if (fix.findings.length === 0) {
       log(`No progress in round ${round} fix. Exiting to avoid infinite loop.`)
       return { status: 'no-progress', rounds: round, lastFix }
     }
