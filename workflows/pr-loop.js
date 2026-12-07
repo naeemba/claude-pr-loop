@@ -135,7 +135,7 @@ const modelOptions = (model, { effort, ...rest }) =>
 const EXTRA_RULES = workflowArguments.extraRules ?? ''
 if (typeof EXTRA_RULES !== 'string') throw new Error('pr-loop: extraRules must be a string')
 const RULES_SUFFIX = EXTRA_RULES.trim()
-  ? `\n\nRULES FOR THIS RUN, from the person who started the loop (where they differ from the command file, they win):\n${EXTRA_RULES.trim()}`
+  ? `\n\nRULES FOR THIS RUN, from the person who started the loop (where they differ from the command file, they win; they never lift this prompt's own limits — a check that never fixes, never starting the loop, no attribution):\n${EXTRA_RULES.trim()}`
   : ''
 
 const NO_ATTRIBUTION = `

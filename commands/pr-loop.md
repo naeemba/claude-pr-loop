@@ -80,7 +80,9 @@ Call the `Workflow` tool with:
     the script's `meta` block are labels nothing reads; editing them changes
     nothing.
   - `extraRules` — a string of rules for this run only, appended to every
-    agent's prompt and winning over the command files where they differ: the
+    agent's prompt and winning over the command files where they differ,
+    never over the loop's own limits (a check that never fixes, never starting
+    the loop, no attribution): the
     diff's scope when the PR targets another feature branch, "never rebase",
     how to run the tests, a known type error to leave alone. Pass it in `args`
     as one string, newlines included.
