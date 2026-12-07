@@ -65,10 +65,21 @@ done
 UNSETTLED=1 gitlab true conflict
 [ "$code/$out/$reads" = "0/CONFLICTING/2" ] || fail "gitlab settles: $code/$out/$reads"
 
-# A reply with no detailed_merge_status says nothing settled, so it is UNKNOWN
-# and never MERGEABLE, the one word that skips the conflicts agent.
+# A reply with no detailed_merge_status (GitLab before 15.6) settles on
+# merge_status; with neither field it is UNKNOWN.
 GLAB_REPLY='{"has_conflicts":false,"merge_status":"checking"}' PR_MERGEABLE_TRIES=2 run 12 --forge gitlab
 [ "$code/$out/$reads" = "0/UNKNOWN/2" ] || fail "gitlab no detailed status: $code/$out/$reads"
+GLAB_REPLY='{"has_conflicts":true,"merge_status":"cannot_be_merged"}' run 12 --forge gitlab
+[ "$out" = CONFLICTING ] || fail "gitlab cannot_be_merged: $code/$out"
+GLAB_REPLY='{"has_conflicts":false,"merge_status":"can_be_merged"}' run 12 --forge gitlab
+[ "$out" = MERGEABLE ] || fail "gitlab can_be_merged: $code/$out"
+GLAB_REPLY='{"has_conflicts":false}' PR_MERGEABLE_TRIES=2 run 12 --forge gitlab
+[ "$code/$out/$reads" = "0/UNKNOWN/2" ] || fail "gitlab no status at all: $code/$out/$reads"
+
+# Called through a link, it still finds gitlab-remote.sh beside the real file.
+mkdir "$work/linked" && ln -s "$script" "$work/linked/pr-mergeable.sh"
+script=$work/linked/pr-mergeable.sh GLAB_REPLY='{"has_conflicts":false,"detailed_merge_status":"mergeable"}' run 12 --forge gitlab
+[ "$out" = MERGEABLE ] || fail "through a link: $code/$out"
 
 # glab failing with a JSON error body prints nothing and exits 1.
 printf '#!/usr/bin/env bash\necho %s\nexit 1\n' "'{\"message\":\"404 Not found\"}'" > "$work/bin/glab"
