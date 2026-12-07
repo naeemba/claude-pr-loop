@@ -25,7 +25,7 @@ forge=github
 [ "${2:-}" = --forge ] && forge=${3:?usage: pr-mergeable.sh <pr-number> --forge gitlab}
 
 if [ "$forge" = gitlab ]; then
-  settings=$("$(dirname "$0")/gitlab-remote.sh") || exit 1
+  settings=$("$(dirname "$(readlink -f "$0")")/gitlab-remote.sh") || exit 1
   eval "$settings"
   read_once() {
     glab api "projects/$GITLAB_PROJECT/merge_requests/$pr" | jq -er '

@@ -19,7 +19,7 @@ set -uo pipefail
 pr=${1:?usage: pr-ready.sh <pr-number>}
 
 # pr-mergeable.sh reads UNKNOWN again until GitHub has worked it out.
-mergeable=$("$(dirname "$0")/pr-mergeable.sh" "$pr") || exit 1
+mergeable=$("$(dirname "$(readlink -f "$0")")/pr-mergeable.sh" "$pr") || exit 1
 case $mergeable in
   UNKNOWN) echo "PR $pr: GitHub has not worked out whether it conflicts; run this again"; exit 1 ;;
   CONFLICTING)
