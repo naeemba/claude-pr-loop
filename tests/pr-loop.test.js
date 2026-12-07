@@ -68,6 +68,20 @@ test('a clean merge goes on to the review rounds', async () => {
   assert.deepEqual(calls.map((call) => call.label), ['conflicts', 'review-r1'])
 })
 
+test('a PR the forge reports mergeable skips the conflicts agent', async () => {
+  const { result, calls } = await runWith({ pr: '13', mergeable: 'MERGEABLE' }, { 'review-r1': cleanReview })
+  assert.equal(result.status, 'converged')
+  assert.deepEqual(calls.map((call) => call.label), ['review-r1'])
+  assert.deepEqual(result.conflicts, { summary: 'forge reports mergeable', hadConflicts: false, resolved: false, files: [], checks: '' })
+})
+
+for (const mergeable of ['CONFLICTING', 'UNKNOWN', undefined]) {
+  test(`mergeable ${mergeable ?? 'absent'} still runs the conflicts agent`, async () => {
+    const { calls } = await runWith({ pr: '13', mergeable }, { conflicts: cleanMerge, 'review-r1': cleanReview })
+    assert.deepEqual(calls.map((call) => call.label), ['conflicts', 'review-r1'])
+  })
+}
+
 test('a bare number as args is the PR number', async () => {
   const { result, calls } = await runWith(622, { conflicts: cleanMerge, 'review-r1': cleanReview })
   assert.equal(result.status, 'converged')

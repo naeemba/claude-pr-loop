@@ -30,17 +30,17 @@ shell: the working directory carries over, exported variables do not. Run the
 
 | `pr-conflicts.md` says | Do this instead |
 |---|---|
-| `gh pr view N --json mergeable,...` | the `glab api` call below |
-| `"mergeable": "CONFLICTING"` | `"has_conflicts": true` or `"detailed_merge_status": "conflict"` |
-| `"mergeable": "UNKNOWN"` (still computing) | `"detailed_merge_status"` is `checking`, `unchecked` or `preparing` — `has_conflicts` reads `false` in all three, so it proves nothing until the check finishes |
+| `pr-mergeable.sh N` | `pr-mergeable.sh N --forge gitlab`, below — the same three words |
+| `gh pr view N --json baseRefName,headRefName` | the `glab api` call below |
 | `git fetch origin <head> <base>` / `git switch --detach origin/<head>` / `git merge origin/<base>` | the fetch, switch and merge below |
 | `git push origin HEAD:<head>` | the push below |
 
 ## Ask the forge
 
+    ~/.claude/scripts/pr-mergeable.sh $ARGUMENTS --forge gitlab
     eval "$(~/.claude/scripts/gitlab-remote.sh)" && glab api \
       "projects/$GITLAB_PROJECT/merge_requests/$ARGUMENTS" \
-      | jq '{has_conflicts, detailed_merge_status, target_branch, source_branch}'
+      | jq '{target_branch, source_branch}'
 
 ## Start from the MR's source branch, then merge the target in
 

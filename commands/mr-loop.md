@@ -16,21 +16,26 @@ If it fails, stop and tell the user to re-run `./install.sh` in the checkout.
 Call the `Workflow` tool with:
 - `scriptPath`: the ABSOLUTE path to `pr-loop.js` — your home directory followed
   by `/.claude/workflows/pr-loop.js`. The Workflow tool does not expand `~`.
-- `args`: `{ "pr": "$ARGUMENTS", "forge": "gitlab" }` — plus any of `stopAt`,
-  `maxRounds`, `startAt`, `worktree`, `reviewModel`, `fixModel`,
-  `conflictsModel` and `extraRules`, which mean exactly what they mean for
-  `/pr-loop`; see that file for each, and for the rule against patching
-  `pr-loop.js` for one run. **`forge` is not optional here**: leave
-  it out and every round runs the GitHub commands and `gh` against a project
-  that has no pull requests.
+- `args`: `{ "pr": "$ARGUMENTS", "forge": "gitlab", "mergeable": "<word>" }`,
+  where the word is what `~/.claude/scripts/pr-mergeable.sh $ARGUMENTS --forge
+  gitlab` prints (MERGEABLE, CONFLICTING or UNKNOWN). Run it in the same Bash
+  call as the auth check below, after it; the workflow cannot run commands, and
+  MERGEABLE spares it the conflict agent. If the script fails, pass no word.
+  Plus any of `stopAt`, `maxRounds`, `startAt`, `worktree`, `reviewModel`,
+  `fixModel`, `conflictsModel` and `extraRules`, which mean exactly what they
+  mean for `/pr-loop`; see that file for each, and for the rule against patching
+  `pr-loop.js` for one run. **`forge` is not optional here**: leave it out and
+  every round runs the GitHub commands and `gh` against a project that has no
+  pull requests.
 
 This is explicit user opt-in for multi-agent orchestration — they invoked this slash command.
 
 It is the same workflow `/pr-loop` runs; `forge: "gitlab"` only swaps which
 command file each round executes — `/mr-review`, `/mr-rereview`, `/mr-address`
 instead of their `pr-` twins — which script lists the open threads, and how the
-conflict step asks about conflicts (`has_conflicts` on the MR, not `gh pr view`). Rounds,
-counts, the severity floor and every stopping rule are identical.
+conflict step asks about conflicts (`pr-mergeable.sh --forge gitlab`, which
+reads `detailed_merge_status` and `has_conflicts` on the MR, not `gh pr view`).
+Rounds, counts, the severity floor and every stopping rule are identical.
 
 Read `~/.claude/commands/pr-loop.md` for the rest: the review dimensions, the
 severity floor, the conflict step that runs before the loop, the final check

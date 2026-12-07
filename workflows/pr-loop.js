@@ -8,7 +8,7 @@ export const meta = {
   // nothing that runs. `runAgentWithRetry` logs the model and effort it
   // actually used for each round; treat these as documentation, not truth.
   phases: [
-    { title: 'Conflicts', detail: 'Runs /pr-conflicts verbatim in a fresh session', model: 'inherit' },
+    { title: 'Conflicts', detail: 'Runs /pr-conflicts verbatim in a fresh session, unless the caller passed mergeable: MERGEABLE', model: 'inherit' },
     { title: 'Round 1: Review', detail: 'Runs /pr-review verbatim in a fresh session', model: 'opus' },
     { title: 'Round 1: Re-review', detail: 'Only with startAt: rereview — runs /pr-rereview instead', model: 'opus' },
     { title: 'Round 1: Fix', detail: 'Runs /pr-address verbatim in a fresh session', model: 'inherit' },
@@ -416,8 +416,15 @@ const CONFLICT_SCHEMA = {
   },
 }
 
+// The caller runs pr-mergeable.sh (this script cannot run commands) and passes
+// its word as `mergeable`. Only MERGEABLE skips the agent: CONFLICTING needs
+// the merge, and UNKNOWN or no word at all leaves the agent to ask the forge.
 const resolveConflicts = async () => {
   phase('Conflicts')
+  if (workflowArguments.mergeable === 'MERGEABLE') {
+    log('Conflicts: forge reports mergeable; no agent started.')
+    return { summary: 'forge reports mergeable', hadConflicts: false, resolved: false, files: [], checks: '' }
+  }
   const result = await runAgentWithRetry(`${runCommand(FORGE.conflicts)}\n\n${HEAVY_CHECKS}`, modelOptions(CONFLICTS_MODEL, {
     label: 'conflicts',
     schema: CONFLICT_SCHEMA,

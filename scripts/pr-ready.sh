@@ -18,21 +18,14 @@
 set -uo pipefail
 pr=${1:?usage: pr-ready.sh <pr-number>}
 
-# Overridable so the self-check runs in seconds.
-tries=${PR_READY_TRIES:-6} interval=${PR_READY_INTERVAL:-5}
-
-# mergeable reads UNKNOWN while GitHub works it out: read it again before deciding.
-for ((try = 1; ; try++)); do
-  read -r mergeable base < <(gh pr view "$pr" --json mergeable,baseRefName \
-    -q '"\(.mergeable) \(.baseRefName)"') || exit 1
-  [ "$mergeable" != UNKNOWN ] && break
-  [ "$try" -ge "$tries" ] && { echo "PR $pr: GitHub has not worked out whether it conflicts; run this again"; exit 1; }
-  sleep "$interval"
-done
-if [ "$mergeable" = CONFLICTING ]; then
-  echo "conflicts with $base — merge it in, then run this again"
-  exit 2
-fi
+# pr-mergeable.sh reads UNKNOWN again until GitHub has worked it out.
+mergeable=$("$(dirname "$(readlink -f "$0")")/pr-mergeable.sh" "$pr") || exit 1
+case $mergeable in
+  UNKNOWN) echo "PR $pr: GitHub has not worked out whether it conflicts; run this again"; exit 1 ;;
+  CONFLICTING)
+    echo "conflicts with $(gh pr view "$pr" --json baseRefName -q .baseRefName) — merge it in, then run this again"
+    exit 2 ;;
+esac
 if [ -n "${DASHBOARD_COMMAND:-}" ]; then
   output=$(node "$DASHBOARD_COMMAND" pr ready "$pr" 2>&1)
   status=$?
