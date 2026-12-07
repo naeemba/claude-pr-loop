@@ -139,6 +139,15 @@ Three things are specific to the loop:
   remaining round. The review round reports these in `blockedOnHuman` and the loop
   subtracts them. A thread whose last comment is theirs is NOT blocked: it is a
   finding, and the fix round owns it.
+- **A thread the fixer cannot close without access is waiting on a person too.**
+  When a fix round reports a thread in `needsAccess` (an API key, a sign-in, a
+  service it cannot reach), the loop marks it waiting on a person and tells every
+  later re-review to list it in `blockedOnHuman`, so it no longer holds the loop
+  above the floor. A later fix round that fixes or rejects it after all takes
+  the mark off, so the next re-review checks it. A fix round that fixed and
+  rejected nothing, and whose every remaining thread is one of these, ends the
+  run as `waiting-on-person`, with no re-review. With any other thread still
+  open it ends as `no-progress`.
 
 Because the floor makes severity load-bearing, a mislabelled finding now has a
 cost: tag `low` something that is really `medium` and the loop fixes it in the
@@ -204,7 +213,7 @@ rejected — `path:line — [severity] — what it asked — addressed in <sha>`
 output files.
 
 When the workflow returns, summarize:
-- Final status (`conflicts-unresolved` / `converged` / `floor-addressed` / `stopped-at-floor` / `no-progress` / `max-rounds-hit` / `agent-error`)
+- Final status (`conflicts-unresolved` / `converged` / `floor-addressed` / `stopped-at-floor` / `waiting-on-person` / `no-progress` / `max-rounds-hit` / `agent-error`)
 - Number of rounds run
 - The commits pushed, from `commitShas`. On `agent-error`, lead with these:
   they are on the branch, and the round meant to review them never ran.
@@ -224,6 +233,11 @@ reverted, any it rejected but could not revert, and any left unverified.
 `stopped-at-floor` now means only the narrow case: nothing above the floor and
 nothing a fix round could touch either — every remaining thread is waiting on a
 person. Nothing was left unfixed by choice; there was nothing to fix.
+
+`waiting-on-person` means the last fix round could do nothing because every
+thread it had left needs access the loop lacks. Name each from `blockedOnHuman`
+and the access it needs: a person with that access closes it, or decides to
+merge without it.
 
 List `blockedOnHuman` separately and under its own heading, whatever the status.
 Those are not a to-do list — they are questions someone is waiting on an answer

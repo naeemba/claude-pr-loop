@@ -169,6 +169,9 @@ for counts, then decides for itself:
   fix agent pair, which is more than the nit is worth.
 - **`stopped-at-floor`** — nothing above the floor, and nothing a fix round could
   touch either: every remaining thread is waiting on a person.
+- **`waiting-on-person`** — a fix round fixed and rejected nothing, and every
+  thread it had left needs access it lacks: an API key, a sign-in, a service.
+  They are in `blockedOnHuman`, with what each needs.
 - **`no-progress`** — a fix round neither fixed nor rejected anything. Usually
   the only threads left are a human's comments that a previous round already
   answered and deliberately won't re-argue.
@@ -188,6 +191,12 @@ Left in the count, it spawns a fix agent with nothing to do every remaining
 round. Every status reports these separately in `blockedOnHuman`. A thread whose
 last comment is *theirs* is not blocked: it's a finding, and the fix round owns
 it.
+
+A thread a fix round cannot close without access it lacks counts as waiting on a
+person too. The fix round lists it in `needsAccess`, and every later re-review
+is told to file it under `blockedOnHuman`, so the loop stops on it instead of
+re-reviewing it every round. A later fix round that fixes or rejects it takes
+the mark off again.
 
 **Every fix round says what it did, one line per thread.** Its `history` entry
 carries `findings`: path, severity, what the thread asked, and either the commit
