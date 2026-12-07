@@ -219,6 +219,17 @@ test('a rejected commit is reverted, handed to a person, and starts no new round
   assert.ok(JSON.stringify(result).length < 2048)
 })
 
+test('every round that runs the checks is given the job-queue form that waits', async () => {
+  const { calls } = await runWith('13', {
+    conflicts: cleanMerge, 'review-r1': floorReview, 'fix-r1': pushingFix, 'final-check': verdict(false), 'final-revert': cleanRevert,
+  })
+  const waitingForm = /job run --wait -- '<command>'/
+  for (const label of ['conflicts', 'fix-r1', 'final-check', 'final-revert']) {
+    assert.match(calls.find((call) => call.label === label).prompt, waitingForm, label)
+  }
+  assert.doesNotMatch(calls.find((call) => call.label === 'review-r1').prompt, waitingForm)
+})
+
 test('a revert that was committed but never pushed counts as nothing reverted', async () => {
   const revert = { ...cleanRevert, pushed: false }
   const { result } = await runWith('13', {
@@ -279,6 +290,7 @@ test('a fix round before the last one is not told it is last', async () => {
     conflicts: cleanMerge, 'review-r1': review, 'fix-r1': pushingFix, 're-review-r2': cleanReview,
   })
   assert.doesNotMatch(calls.find((call) => call.label === 'fix-r1').prompt, /LAST round/)
+  assert.match(calls.find((call) => call.label === 'fix-r1').prompt, /job run --wait/)
 })
 
 test('on GitLab the revert reopens threads through the discussions API', async () => {
