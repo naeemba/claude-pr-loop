@@ -143,8 +143,11 @@ Three things are specific to the loop:
   When a fix round reports a thread in `needsAccess` (an API key, a sign-in, a
   service it cannot reach), the loop marks it waiting on a person and tells every
   later re-review to list it in `blockedOnHuman`, so it no longer holds the loop
-  above the floor. A fix round that fixed and rejected nothing but reported such
-  threads ends the run as `waiting-on-person`, with no re-review.
+  above the floor. A later fix round that fixes or rejects it after all takes
+  the mark off, so the next re-review checks it. A fix round that fixed and
+  rejected nothing, and whose every remaining thread is one of these, ends the
+  run as `waiting-on-person`, with no re-review. With any other thread still
+  open it ends as `no-progress`.
 
 Because the floor makes severity load-bearing, a mislabelled finding now has a
 cost: tag `low` something that is really `medium` and the loop fixes it in the

@@ -387,3 +387,45 @@ test('a fix round left with only threads it cannot reach stops the loop instead 
   assert.deepEqual(calls.map((call) => call.label), ['conflicts', 'review-r1', 'fix-r1'])
   assert.deepEqual(result.blockedOnHuman, [keyLine])
 })
+
+test('an access thread among other open threads is no progress, not waiting on a person', async () => {
+  // A disputed thread the fixer will not re-argue is still open: the run must not read as "only waiting on a key".
+  const review = { ...cleanReview, unresolvedCommentsRemaining: 2 }
+  const { result } = await runWith('11', {
+    conflicts: cleanMerge,
+    'review-r1': review,
+    'fix-r1': { ...pushingFix, commitShas: [], pushed: false, findings: [], needsAccess: [keyThread] },
+  })
+  assert.equal(result.status, 'no-progress')
+  assert.deepEqual(result.blockedOnHuman, [keyLine])
+})
+
+test('a thread a later round fixes after all stops waiting on a person', async () => {
+  const keyFix = { ...renameFinding, threadId: 'T9', path: 'tech_news.py:76', sha: 'def5678' }
+  const { result, calls } = await runWith('11', {
+    conflicts: cleanMerge,
+    'review-r1': { ...cleanReview, unresolvedCommentsRemaining: 3 },
+    'fix-r1': { ...pushingFix, needsAccess: [keyThread] },
+    're-review-r2': { ...cleanReview, unresolvedCommentsRemaining: 2, blockedOnHuman: [keyLine] },
+    'fix-r2': { ...pushingFix, commitShas: ['def5678'], findings: [keyFix] },
+    're-review-r3': cleanReview,
+  })
+  assert.ok(calls.find((call) => call.label === 're-review-r2').prompt.includes('T9'))
+  assert.ok(!calls.find((call) => call.label === 're-review-r3').prompt.includes('T9'))
+  assert.equal(result.status, 'converged')
+  assert.deepEqual(result.blockedOnHuman, [])
+})
+
+test('an access thread the reviewer rephrased without its id is listed once', async () => {
+  const rephrased = 'tech_news.py:76 — reviewer — needs an API key'
+  const { result } = await runWith('11', {
+    conflicts: cleanMerge,
+    'review-r1': { ...cleanReview, unresolvedCommentsRemaining: 3 },
+    'fix-r1': { ...pushingFix, needsAccess: [keyThread] },
+    're-review-r2': { ...floorReview, unresolvedCommentsRemaining: 2, blockedOnHuman: [rephrased] },
+    'fix-r2': { ...pushingFix, commitShas: ['def5678'], needsAccess: [keyThread] },
+    'final-check': { summary: 'ok', verdicts: [{ sha: 'def5678', accepted: true, threads: [], reason: 'ok' }] },
+  })
+  assert.equal(result.status, 'floor-addressed')
+  assert.deepEqual(result.blockedOnHuman, [rephrased])
+})

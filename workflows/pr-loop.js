@@ -319,14 +319,30 @@ const accessNote = () => (waitingOnAccess.size
   ? `\n\nThese threads wait on a person: a fix round could not close them without access this loop does not have. While one is still unresolved, list it in blockedOnHuman by copying its line verbatim, and post nothing more on it.\n${[...waitingOnAccess.values()].map((line) => `- ${line}`).join('\n')}`
   : '')
 
+// A reviewer may rephrase an access line without the thread id, so the
+// thread's path:line names it too.
+const namesThread = (line, { threadId, path }) => (threadId && line.includes(threadId)) || (path && line.includes(path))
+
 // Marks the round's access-blocked threads as waiting on a person, so the
-// result names them even when the run ends on this fix round.
-const recordNeedsAccess = (needsAccess) => {
-  for (const { threadId, path, access } of needsAccess) {
-    const line = `${threadId} — ${clipStart(path, 60)} — waiting on a person: ${clip(access, 140)}`
-    if (!waitingOnAccess.has(threadId)) waitingOnAccess.set(threadId, line)
-    if (!blockedOnHuman.some((existing) => existing.includes(threadId))) blockedOnHuman = [...blockedOnHuman, line]
+// result names them even when the run ends on this fix round, and unmarks one
+// this round fixed or rejected after all, so the next re-review checks it.
+// Returns how many threads it newly marked: the ones the review had still
+// counted as work for this round.
+const recordNeedsAccess = ({ findings, needsAccess }) => {
+  for (const finding of findings) {
+    const stillWaiting = needsAccess.some((thread) => thread.threadId === finding.threadId)
+    if (stillWaiting || !waitingOnAccess.delete(finding.threadId)) continue
+    blockedOnHuman = blockedOnHuman.filter((line) => !namesThread(line, finding))
   }
+  let newlyWaiting = 0
+  for (const thread of needsAccess) {
+    const line = `${thread.threadId} — ${clipStart(thread.path, 60)} — waiting on a person: ${clip(thread.access, 140)}`
+    if (!waitingOnAccess.has(thread.threadId)) waitingOnAccess.set(thread.threadId, line)
+    if (blockedOnHuman.some((existing) => namesThread(existing, thread))) continue
+    blockedOnHuman = [...blockedOnHuman, line]
+    newlyWaiting++
+  }
+  return newlyWaiting
 }
 
 // agent() returns null on a terminal API error (e.g. 529) and THROWS when the
@@ -643,7 +659,7 @@ const runLoop = async () => {
     const addressed = fix.findings.filter((finding) => finding.outcome === 'addressed')
     const rejected = fix.findings.length - addressed.length
     commitShas.push(...fix.commitShas)
-    recordNeedsAccess(fix.needsAccess)
+    const newlyWaiting = recordNeedsAccess(fix)
     lastFix = { round, commitShas: fix.commitShas, addressed }
     history.push({
       round,
@@ -665,10 +681,13 @@ const runLoop = async () => {
     }
 
     // Nothing fixed or rejected means nothing for a re-review to verify. When
-    // what is left needs access the loop lacks, say so rather than no-progress.
+    // everything the round had left needs access the loop lacks, say so rather
+    // than no-progress. One other open thread keeps it no-progress: the summary
+    // for waiting-on-person names only the access threads, and would hide it.
     if (fix.findings.length === 0) {
-      if (fix.needsAccess.length) {
-        log(`Round ${round} fix: ${fix.needsAccess.length} thread${fix.needsAccess.length === 1 ? '' : 's'} need access this loop lacks; stopping for a person.`)
+      const leftForFix = review.unresolvedCommentsRemaining - review.blockedOnHuman.length
+      if (newlyWaiting && newlyWaiting >= leftForFix) {
+        log(`Round ${round} fix: ${newlyWaiting} thread${newlyWaiting === 1 ? '' : 's'} need access this loop lacks; stopping for a person.`)
         return { status: 'waiting-on-person', rounds: round, lastFix }
       }
       log(`No progress in round ${round} fix. Exiting to avoid infinite loop.`)
