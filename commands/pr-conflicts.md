@@ -20,16 +20,18 @@ finish that one, or `git merge --abort` and begin again.
 
 ## Ask the forge first
 
-    gh pr view $ARGUMENTS --json mergeable,baseRefName,headRefName
+    ~/.claude/scripts/pr-mergeable.sh $ARGUMENTS
+    gh pr view $ARGUMENTS --json baseRefName,headRefName
 
-`"mergeable": "CONFLICTING"` means resolve. `"MERGEABLE"` means stop — report
-that there was no conflict and do not touch the branch. Do not merge the base in
-"to be safe": that puts a merge commit on a clean PR for nothing.
+The script prints one word. `CONFLICTING` means resolve. `MERGEABLE` means stop
+— report that there was no conflict and do not touch the branch. Do not merge
+the base in "to be safe": that puts a merge commit on a clean PR for nothing.
 
-`"mergeable": "UNKNOWN"` means GitHub is still computing the answer. Wait about
-ten seconds and ask again, up to three times. If it is still unknown after that,
-stop and say so rather than guessing: report `hadConflicts` as null — not false.
-False is a positive claim that the branch merges cleanly, and nobody checked.
+`UNKNOWN` means the forge was still computing the answer after the script's own
+retries. Do not wait and ask again. Stop and say so rather than guessing: report
+`hadConflicts` as null — not false. False is a positive claim that the branch
+merges cleanly, and nobody checked. The same goes for the script exiting 1 with
+nothing printed: the forge could not be read.
 
 ## Merge the base in. Never rebase
 
