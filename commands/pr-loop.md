@@ -73,6 +73,20 @@ Call the `Workflow` tool with:
     pass `null`, `"session"` or `"inherit"` for `reviewModel` to put review on
     the session too. This command file itself has no `model`/`effort`
     frontmatter and always runs on the session that typed `/pr-loop`.
+    Every agent the loop starts takes its model from these three: conflicts
+    from `conflictsModel`, review, re-review and the final check from
+    `reviewModel`, fix and the final check's revert from `fixModel`. To run
+    the whole loop on one model, pass it for all three. The `model:` values in
+    the script's `meta` block are labels nothing reads; editing them changes
+    nothing.
+  - `extraRules` — a string of rules for this run only, appended to every
+    agent's prompt and winning over the command files where they differ: the
+    diff's scope when the PR targets another feature branch, "never rebase",
+    how to run the tests, a known type error to leave alone. Pass it in `args`
+    as one string, newlines included.
+
+Never copy, patch or edit `pr-loop.js` for one run: anything a run needs that
+these arguments cannot say belongs in the script, for every run.
 
 This is explicit user opt-in for multi-agent orchestration — they invoked this slash command.
 

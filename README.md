@@ -219,9 +219,10 @@ Pass an object instead of a bare number:
 | `maxRounds` | `6` | The round cap. |
 | `startAt: "rereview"` | — | Begin round 1 with `/pr-rereview`. For a change whose findings were already fixed elsewhere: without it, round 1 reviews the fixed head from scratch and the fix agent burns itself replying to duplicates it just made. |
 | `worktree: true` | — | Run every round's agent in its own git worktree, so the loop never touches the branch you have checked out. |
-| `reviewModel` | `opus` | Model for review rounds. `null`, `"session"` or `"inherit"` puts them on the session's model and effort. |
-| `fixModel` | `inherit` | Model for fix rounds. |
+| `reviewModel` | `opus` | Model for review rounds and the final check. `null`, `"session"` or `"inherit"` puts them on the session's model and effort. |
+| `fixModel` | `inherit` | Model for fix rounds and the final check's revert. |
 | `conflictsModel` | `inherit` | Model for the conflict step. |
+| `extraRules` | — | A string of rules for this run, appended to every agent's prompt and winning over the command files: the diff's scope, "never rebase", how to run the tests. Use it instead of copying or patching `pr-loop.js`. |
 | `forge: "gitlab"` | `github` | Set by `/mr-loop`. Not optional there. |
 
 ### Conflicts first

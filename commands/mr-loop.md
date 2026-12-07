@@ -17,11 +17,19 @@ Call the `Workflow` tool with:
 - `scriptPath`: the ABSOLUTE path to `pr-loop.js` — your home directory followed
   by `/.claude/workflows/pr-loop.js`. The Workflow tool does not expand `~`.
 - `args`: `{ "pr": "$ARGUMENTS", "forge": "gitlab" }` — plus any of `stopAt`,
-  `maxRounds`, `startAt`, `worktree`, `reviewModel`, `fixModel` and
-  `conflictsModel`, which mean exactly what they mean for `/pr-loop`; see that
-  file for each. **`forge` is not optional here**: leave it out and every round
-  runs the GitHub commands and `gh` against a project that has no pull
-  requests.
+  `maxRounds`, `startAt`, `worktree`, `reviewModel`, `fixModel`,
+  `conflictsModel` and `extraRules`, which mean exactly what they mean for
+  `/pr-loop`; see that file for each. **`forge` is not optional here**: leave
+  it out and every round runs the GitHub commands and `gh` against a project
+  that has no pull requests.
+  - Every agent takes its model from `reviewModel`, `fixModel` or
+    `conflictsModel`; for one model throughout, pass it for all three.
+  - `extraRules` is a string appended to every agent's prompt, for this run
+    only: the MR's scope when it targets another feature branch, "never
+    rebase", how to run the tests, a known type error to leave alone.
+
+Never copy, patch or edit `pr-loop.js` for one run: what these arguments cannot
+say belongs in the script, for every run.
 
 This is explicit user opt-in for multi-agent orchestration — they invoked this slash command.
 
