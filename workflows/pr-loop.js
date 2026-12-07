@@ -237,14 +237,13 @@ const FIX_SCHEMA = {
   },
 }
 
-// One line per finding, capped so a run of six rounds still fits in the result
-// whole. The full text is on the thread.
+// One line per finding, each part clipped: nothing caps how many findings a
+// run has, so the line is what keeps the result short enough to arrive whole.
+// The full text is on the thread.
 const clip = (text, length) => (text.length > length ? `${text.slice(0, length - 1)}…` : text)
-const findingLine = (finding) => `${finding.path} — [${finding.severity}] — ${clip(finding.title, 80)} — ${
-  finding.outcome === 'addressed' ? `addressed in ${finding.sha}` : `rejected: ${clip(finding.reason, 120)}`
+const findingLine = (finding) => `${clip(finding.path, 60)} — [${clip(finding.severity, 10)}] — ${clip(finding.title, 60)} — ${
+  finding.outcome === 'addressed' ? `addressed in ${finding.sha}` : `rejected: ${clip(finding.reason, 100)}`
 }`
-// The final check's and the revert's thread line; the revert reopens by its id.
-const addressedThreadLine = (finding) => `${finding.threadId} — ${finding.path} — ${finding.sha} — ${finding.title}`
 
 const reviewSuffix = `
 After the command is fully executed, return a structured result via the
@@ -421,7 +420,7 @@ The last fix round pushed these commits:
 ${fix.commitShas.map((sha) => `- ${sha}`).join('\n')}
 
 It reports fixing these threads ("<thread id> — path:line — sha — what it asked for"):
-${fix.addressedThreads.length ? fix.addressedThreads.map((line) => `- ${line}`).join('\n') : '- (none reported)'}
+${fix.addressed.length ? fix.addressed.map((finding) => `- ${finding.threadId} — ${finding.path} — ${finding.sha} — ${finding.title}`).join('\n') : '- (none reported)'}
 
 For each commit: fetch it and read \`git show <sha>\`. Its thread line above is
 the finding; open the thread itself (\`${FORGE.threadsScript} ${pr}\`) only when
@@ -608,7 +607,7 @@ const runLoop = async () => {
     const addressed = fix.findings.filter((finding) => finding.outcome === 'addressed')
     const rejected = fix.findings.length - addressed.length
     commitShas.push(...fix.commitShas)
-    lastFix = { round, commitShas: fix.commitShas, addressedThreads: addressed.map(addressedThreadLine) }
+    lastFix = { round, commitShas: fix.commitShas, addressed }
     history.push({
       round,
       stage: 'fix',

@@ -192,8 +192,8 @@ it.
 **Every fix round says what it did, one line per thread.** Its `history` entry
 carries `findings`: path, severity, what the thread asked, and either the commit
 that fixed it or why it was rejected. Its `addressed` and `rejected` counts are
-counted from those lines, so the two can never disagree. Titles and reasons are
-clipped so a full run still comes back whole.
+counted from those lines, so the two can never disagree. Each line is clipped
+to keep the result short; the full text stays on the thread.
 
 **Convergence is derived, not self-reported.** The subagent reports raw counts —
 how many comments it posted, how many threads the script printed. Whether that

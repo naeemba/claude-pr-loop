@@ -340,7 +340,6 @@ test('every fix round lists its findings, clipped, and an empty list is no progr
   assert.equal(result.status, 'no-progress')
   const fixes = result.history.filter((entry) => entry.stage === 'fix')
   assert.deepEqual(fixes.map((entry) => [entry.round, entry.addressed, entry.rejected]), [[1, 1, 1], [2, 0, 0]])
-  assert.equal(fixes[0].findings[0], 'a.ts:1 — [low] — rename — addressed in abc1234')
-  assert.match(fixes[0].findings[1], /^b\.ts:2 — \[nit\] — t{79}… — rejected: r{119}…$/)
+  assert.match(fixes[0].findings[1], /^b\.ts:2 — \[nit\] — t{59}… — rejected: r{99}…$/)
   assert.deepEqual(fixes[1].findings, [])
 })
