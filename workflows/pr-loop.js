@@ -4,9 +4,9 @@ export const meta = {
   whenToUse: 'Triggered by /pr-loop <pr#> or /mr-loop <mr-iid>. Loops review/fix/re-review until convergence or max rounds.',
   // `meta` must be a pure literal, so these `model` values are the defaults
   // only — they cannot read reviewModel/fixModel/conflictsModel and go stale
-  // the moment a call overrides one. `runAgentWithRetry` logs the model and
-  // effort it actually used for each round; treat these as documentation, not
-  // truth.
+  // the moment a call overrides one. No agent reads them: editing them changes
+  // nothing that runs. `runAgentWithRetry` logs the model and effort it
+  // actually used for each round; treat these as documentation, not truth.
   phases: [
     { title: 'Conflicts', detail: 'Runs /pr-conflicts verbatim in a fresh session', model: 'inherit' },
     { title: 'Round 1: Review', detail: 'Runs /pr-review verbatim in a fresh session', model: 'opus' },
@@ -128,6 +128,15 @@ const CONFLICTS_MODEL = readModelArgument('conflictsModel', 'inherit')
 // passing `model: null` through to `agent()` while still pinning effort.
 const modelOptions = (model, { effort, ...rest }) =>
   SESSION_MODEL_VALUES.includes(model) ? rest : { ...rest, model, effort }
+
+// Rules for this one run — the diff's scope, how to run the tests, a known
+// failure to leave alone — appended to every agent's prompt. Without it, runs
+// copied this script to /tmp and string-patched the prompts.
+const EXTRA_RULES = workflowArguments.extraRules ?? ''
+if (typeof EXTRA_RULES !== 'string') throw new Error('pr-loop: extraRules must be a string')
+const RULES_SUFFIX = EXTRA_RULES.trim()
+  ? `\n\nRULES FOR THIS RUN, from the person who started the loop (where they differ from the command file, they win):\n${EXTRA_RULES.trim()}`
+  : ''
 
 const NO_ATTRIBUTION = `
 IMPORTANT: Never mention Claude, Anthropic, or any AI tooling in commits, comments,
@@ -280,7 +289,10 @@ already exists first and only do what is missing — never post or push the same
 thing twice.
 `.trim()
 
-const runAgentWithRetry = async (prompt, options) => {
+// Every agent() call goes through here, so this is where the run's extra rules
+// reach all of them.
+const runAgentWithRetry = async (basePrompt, options) => {
+  const prompt = basePrompt + RULES_SUFFIX
   const labels = [options.label, `${options.label}-retry`, `${options.label}-retry2`]
   log(`${options.label}: model=${options.model || 'session'} effort=${options.effort || 'session'}`)
   for (const [attempt, label] of labels.entries()) {
