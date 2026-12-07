@@ -16,21 +16,22 @@ echo "$*" >> "$WORK/node-calls"
 printf '%s\n' "$DASHBOARD_REPLY"
 exit "${DASHBOARD_EXIT:-0}"
 STUB
-# gh stub: mergeable $GH_MERGEABLE (UNKNOWN for the first $GH_UNSETTLED views),
+# gh stub: mergeable $GH_MERGEABLE (UNKNOWN for the first $GH_UNSETTLED reads),
 # base main; `pr ready` prints what gh does.
 cat > "$work/bin/gh" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >> "$WORK/gh-calls"
 case "$1 $2" in
   "pr view")
+    case "$*" in *baseRefName*) echo main; exit ;; esac
     mergeable=${GH_MERGEABLE:-MERGEABLE}
-    [ "$(grep -c '^pr view' "$WORK/gh-calls")" -le "${GH_UNSETTLED:-0}" ] && mergeable=UNKNOWN
-    echo "$mergeable main" ;;
+    [ "$(grep -c 'json mergeable' "$WORK/gh-calls")" -le "${GH_UNSETTLED:-0}" ] && mergeable=UNKNOWN
+    echo "$mergeable" ;;
   "pr ready") echo "✓ Pull request #$3 is marked as \"ready for review\"" ;;
 esac
 STUB
 chmod +x "$work/bin/node" "$work/bin/gh"
-export PATH="$work/bin:$PATH" WORK=$work PR_READY_INTERVAL=0
+export PATH="$work/bin:$PATH" WORK=$work PR_MERGEABLE_INTERVAL=0
 
 fail() { echo "FAIL: $*"; exit 1; }
 # Sets $out to the last line and $code to the exit status.
@@ -74,8 +75,8 @@ DASHBOARD_COMMAND= GH_MERGEABLE=CONFLICTING run
 
 # UNKNOWN is read again before deciding, never taken as clean.
 DASHBOARD_COMMAND= GH_UNSETTLED=2 GH_MERGEABLE=CONFLICTING run
-[ "$code" = 2 ] && [ "$(calls 'pr view')" = 3 ] || fail "unknown then conflict: $code/$out, $(calls 'pr view') views"
-DASHBOARD_COMMAND= GH_UNSETTLED=99 PR_READY_TRIES=2 run
+[ "$code" = 2 ] && [ "$(grep -c 'json mergeable' "$work/gh-calls")" = 3 ] || fail "unknown then conflict: $code/$out"
+DASHBOARD_COMMAND= GH_UNSETTLED=99 PR_MERGEABLE_TRIES=2 run
 [ "$code" = 1 ] && [ "$(calls 'pr ready')" = 0 ] || fail "never settled: $code/$out"
 
 echo "pr-ready.sh: all checks passed"
