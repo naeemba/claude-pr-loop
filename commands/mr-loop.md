@@ -34,8 +34,8 @@ This is explicit user opt-in for multi-agent orchestration — they invoked this
 It is the same workflow `/pr-loop` runs; `forge: "gitlab"` only swaps which
 command file each round executes — `/mr-review`, `/mr-rereview`, `/mr-address`
 instead of their `pr-` twins — which script lists the open threads, and how the
-conflict step asks about conflicts (`has_conflicts` on the MR, not `gh pr view`). Rounds,
-counts, the severity floor and every stopping rule are identical.
+conflict step asks about conflicts (`pr-mergeable.sh --forge gitlab`, which reads
+`detailed_merge_status` and `has_conflicts` on the MR, not `gh pr view`). Rounds, counts, the severity floor and every stopping rule are identical.
 
 Read `~/.claude/commands/pr-loop.md` for the rest: the review dimensions, the
 severity floor, the conflict step that runs before the loop, the final check

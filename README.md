@@ -42,7 +42,7 @@ opinion of its own work.
 | `commands/pr-review.md` | Initial review. Shards the diff, runs up to four grouped finders and at least one verifier per shard (one agent working through it all inside `/pr-loop`), posts inline comments. |
 | `commands/pr-address.md` | Fixes valid comments, rejects invalid ones with a reason. Replies with the commit SHA. Never resolves threads. |
 | `commands/pr-rereview.md` | Verifies each fix against the code at that SHA, resolves what's genuinely fixed, reviews what the fixes broke. |
-| `commands/pr-conflicts.md` | Merges the base branch into a conflicting PR and resolves by hand. Never rebases. The loop runs it before round 1. |
+| `commands/pr-conflicts.md` | Merges the base branch into a conflicting PR and resolves by hand. Never rebases. The loop runs it before round 1 unless `pr-mergeable.sh` already reports the PR mergeable. |
 | `commands/pr-loop.md` | Chains all of them via the workflow. |
 | `commands/mr-*.md` | The GitLab five. Each reads its `pr-` twin and translates `gh` to `glab`; nothing about the review itself changes. |
 | `workflows/pr-loop.js` | The loop engine, shared by both forges. Spawns one fresh subagent per role per round and decides when to stop. |
