@@ -241,7 +241,9 @@ const FIX_SCHEMA = {
 // run has, so the line is what keeps the result short enough to arrive whole.
 // The full text is on the thread.
 const clip = (text, length) => (text.length > length ? `${text.slice(0, length - 1)}…` : text)
-const findingLine = (finding) => `${clip(finding.path, 60)} — [${clip(finding.severity, 10)}] — ${clip(finding.title, 60)} — ${
+// A path keeps its tail: the file name and line are what name the thread.
+const clipStart = (text, length) => (text.length > length ? `…${text.slice(1 - length)}` : text)
+const findingLine = (finding) => `${clipStart(finding.path, 60)} — [${clip(finding.severity, 10)}] — ${clip(finding.title, 60)} — ${
   finding.outcome === 'addressed' ? `addressed in ${finding.sha}` : `rejected: ${clip(finding.reason, 100)}`
 }`
 

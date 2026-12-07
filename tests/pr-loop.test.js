@@ -330,16 +330,18 @@ test('every agent takes its model from reviewModel, fixModel and conflictsModel'
 test('every fix round lists its findings, clipped, and an empty list is no progress', async () => {
   const review = { ...cleanReview, unresolvedCommentsRemaining: 2 }
   const longRejection = { ...typoRejection, title: 't'.repeat(500), reason: 'r'.repeat(500) }
+  const deepPath = 'apps/web/src/features/reminders/components/reminder-form-dialog.tsx:142'
   const { result } = await runWith('13', {
     conflicts: cleanMerge,
     'review-r1': review,
-    'fix-r1': { ...pushingFix, findings: [renameFinding, longRejection] },
+    'fix-r1': { ...pushingFix, findings: [renameFinding, longRejection, { ...renameFinding, path: deepPath }] },
     're-review-r2': review,
     'fix-r2': { ...pushingFix, commitShas: [], pushed: false, findings: [] },
   })
   assert.equal(result.status, 'no-progress')
   const fixes = result.history.filter((entry) => entry.stage === 'fix')
-  assert.deepEqual(fixes.map((entry) => [entry.round, entry.addressed, entry.rejected]), [[1, 1, 1], [2, 0, 0]])
+  assert.deepEqual(fixes.map((entry) => [entry.round, entry.addressed, entry.rejected]), [[1, 2, 1], [2, 0, 0]])
   assert.match(fixes[0].findings[1], /^b\.ts:2 — \[nit\] — t{59}… — rejected: r{99}…$/)
+  assert.ok(fixes[0].findings[2].startsWith('…/features/reminders/components/reminder-form-dialog.tsx:142 — '))
   assert.deepEqual(fixes[1].findings, [])
 })
