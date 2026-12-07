@@ -246,10 +246,11 @@ Pass an object instead of a bare number:
 
 Before round 1, the command asks the forge with `pr-mergeable.sh` whether the
 change conflicts with its base. If the forge says it merges cleanly, no agent
-starts. Otherwise one agent asks again, and if it conflicts, it merges the base in — never a rebase, which would drop every
-inline thread — resolves by hand, runs the repo's checks and pushes. The rounds
-then review the merge like any other commit. If it can't tell which side wins,
-it aborts and the run stops with `conflicts-unresolved`.
+starts. Otherwise one agent asks again, and if it conflicts, it merges the base
+in — never a rebase, which would drop every inline thread — resolves by hand,
+runs the repo's checks and pushes. The rounds then review the merge like any
+other commit. If it can't tell which side wins, it aborts and the run stops with
+`conflicts-unresolved`.
 
 ## The review
 

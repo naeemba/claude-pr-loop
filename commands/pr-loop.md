@@ -192,8 +192,9 @@ Before the first review, the loop needs to know whether the PR conflicts with
 its base branch. When the `mergeable` word from step 1 is MERGEABLE, the forge
 has already said it does not, and no agent starts. Any other word, or none, and
 one agent asks the forge again; if it conflicts, the agent merges the base
-branch in and resolves the conflicts by hand. The rounds then review and fix the merged code, so the merge
-commit never lands on the branch with no review behind it.
+branch in and resolves the conflicts by hand. The rounds then review and fix the
+merged code, so the merge commit never lands on the branch with no review behind
+it.
 
 The rules for that merge live in `pr-conflicts.md` — merge never rebase, keep
 both sides, abort rather than guess. Do not restate them here.
