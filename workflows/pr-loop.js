@@ -130,6 +130,20 @@ const REVIEW_MODEL = readModelArgument('reviewModel', 'opus')
 const FIX_MODEL = readModelArgument('fixModel', 'inherit')
 const CONFLICTS_MODEL = readModelArgument('conflictsModel', 'inherit')
 
+// Review, re-review, conflicts and the final check run without the Skill tool:
+// none of their command files names a skill, and a subagent with the tool
+// carries the whole skills listing in every round's prompt (several thousand
+// tokens, more with many plugins installed).
+// Fix rounds and the revert keep it: fix rounds run /simplify, and both push by
+// pr-address.md, which sends a conflicted push to /pr-conflicts. Pass
+// `reviewSkills: true` to give the tool back to those four, for a command file
+// that comes to need a skill there.
+if ('reviewSkills' in workflowArguments && typeof workflowArguments.reviewSkills !== 'boolean') {
+  throw new Error('pr-loop: reviewSkills must be true or false')
+}
+const REVIEW_SKILLS = workflowArguments.reviewSkills === true
+const reviewSkillOptions = REVIEW_SKILLS ? {} : { disallowedTools: ['Skill'] }
+
 // `null`, `"session"` and `"inherit"` all mean "this round is the session's":
 // build the agent options with no `model` or `effort` key at all, rather than
 // passing `model: null` through to `agent()` while still pinning effort.
@@ -191,15 +205,16 @@ instruction that started the loop you are already inside: it is context, not
 your task. Your task is ${commandFile} and nothing else.
 `.trim()
 
-const runCommand = (commandFile) => `
+// A round without the Skill tool is not told to use it.
+const runCommand = (commandFile, hasSkillTool = true) => `
 You are a fresh session. The user has invoked the slash command whose definition
 lives at ${COMMANDS_DIR}/${commandFile}, with the argument "${pr}".
 
 1. Read ${COMMANDS_DIR}/${commandFile} — expand the ~ to your home directory
    first, the Read tool does not do it for you.
 2. Substitute $ARGUMENTS with ${pr}.
-3. Execute the command body EXACTLY as written — including any skill it tells you
-   to use (invoke that skill via the Skill tool and follow it fully). Add no
+3. Execute the command body EXACTLY as written${hasSkillTool ? ` — including any skill it tells you
+   to use (invoke that skill via the Skill tool and follow it fully)` : ''}. Add no
    classification the command body does not itself prescribe.
 
 ${neverTheLoop(commandFile)}
@@ -434,7 +449,8 @@ const resolveConflicts = async () => {
     log('Conflicts: forge reports mergeable; no agent started.')
     return { summary: 'forge reports mergeable', hadConflicts: false, resolved: false, files: [], checks: '' }
   }
-  const result = await runAgentWithRetry(`${runCommand(FORGE.conflicts)}\n\n${HEAVY_CHECKS}`, modelOptions(CONFLICTS_MODEL, {
+  const result = await runAgentWithRetry(`${runCommand(FORGE.conflicts, REVIEW_SKILLS)}\n\n${HEAVY_CHECKS}`, modelOptions(CONFLICTS_MODEL, {
+    ...reviewSkillOptions,
     label: 'conflicts',
     schema: CONFLICT_SCHEMA,
     isolation: ISOLATION,
@@ -570,6 +586,7 @@ const checkLastFix = async (fix) => {
   if (!fix?.commitShas.length) return null
   phase('Final check')
   const check = await runAgentWithRetry(checkPrompt(fix), modelOptions(REVIEW_MODEL, {
+    ...reviewSkillOptions,
     label: 'final-check',
     schema: CHECK_SCHEMA,
     isolation: ISOLATION,
@@ -631,8 +648,9 @@ const runLoop = async () => {
     phase(`Round ${round}: ${isFirstRound ? 'Review' : 'Re-review'}`)
 
     const review = await runAgentWithRetry(
-      `${runCommand(isFirstRound ? FORGE.review : FORGE.rereview)}\n\n${reviewSuffix}${accessNote()}`,
+      `${runCommand(isFirstRound ? FORGE.review : FORGE.rereview, REVIEW_SKILLS)}\n\n${reviewSuffix}${accessNote()}`,
       modelOptions(REVIEW_MODEL, {
+        ...reviewSkillOptions,
         label: isFirstRound ? 'review-r1' : `re-review-r${round}`,
         schema: REVIEW_SCHEMA,
         isolation: ISOLATION,

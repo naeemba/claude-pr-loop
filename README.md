@@ -239,6 +239,7 @@ Pass an object instead of a bare number:
 | `reviewModel` | `opus` | Model for review rounds and the final check. `null`, `"session"` or `"inherit"` puts them on the session's model and effort. |
 | `fixModel` | `inherit` | Model for fix rounds and the final check's revert. |
 | `conflictsModel` | `inherit` | Model for the conflict step. |
+| `reviewSkills: true` | — | Give review, re-review, conflicts and the final check the Skill tool. Without it they run with `disallowedTools: ['Skill']`, which drops the whole skills listing (several thousand tokens, more with many plugins installed) from each of their prompts; fix rounds and the final check's revert always keep the tool. For a command file that comes to need a skill in one of those rounds. |
 | `extraRules` | — | A string of rules for this run, appended to every agent's prompt and winning over the command files where they differ, never over the loop's own limits (a check that never fixes, never starting the loop, no attribution): the diff's scope, "never rebase", how to run the tests. Use it instead of copying or patching `pr-loop.js`. |
 | `forge: "gitlab"` | `github` | Set by `/mr-loop`. Not optional there. |
 | `mergeable` | — | The word `pr-mergeable.sh` printed, passed by both loop commands. `MERGEABLE` skips the conflict agent; anything else runs it. |
