@@ -164,11 +164,8 @@ IMPORTANT: Never mention Claude, Anthropic, or any AI tooling in commits, commen
 PR replies, or any other written artifact. Write as if a human authored the work.
 `.trim()
 
-// No prompt here says how to run a heavy check (job queue, memory cap). Under
-// Dashboard its heavy-run guard tells every subagent the waiting form itself and
-// refuses a bare suite, so a copy here only goes stale. Worse, adding one between
-// a killed run and its resume changes every prompt, and resumeFromRunId reruns
-// from the first changed call.
+// No prompt carries a job-queue or memory rule: Dashboard's heavy-run guard
+// reaches every subagent itself, and a copy here only goes stale.
 
 // Each subagent executes the user's actual slash-command file — no paraphrase,
 // no extra review taxonomy, no self-judged convergence. The ONLY addition is a
