@@ -21,10 +21,14 @@ listens to them. The gate is the draft flag the CI workflows already skip on.
 
 Before calling the Workflow tool:
 
-1. In one Bash call, read `gh pr view $ARGUMENTS --json isDraft,headRefName`
-   and run `~/.claude/scripts/pr-mergeable.sh $ARGUMENTS`. Remember whether it
-   was a draft, and the script's one word (MERGEABLE, CONFLICTING or UNKNOWN)
-   for `mergeable` in the Workflow args. If the script failed, pass no word.
+1. In one Bash call, run `~/.claude/scripts/pr-mergeable.sh $ARGUMENTS` and
+
+       gh pr view $ARGUMENTS --json isDraft,headRefName,comments --jq '.isDraft, .headRefName, ([.comments[].body | select(startswith("Review loop started") or startswith("Review loop finished"))] | last // "none" | split("\n")[0])'
+
+   Remember whether it was a draft, and the script's one word (MERGEABLE,
+   CONFLICTING or UNKNOWN) for `mergeable` in the Workflow args. If the script
+   failed, pass no word. If the last line starts `Review loop started`, an
+   earlier loop was killed partway: this run is its resume (see below).
 2. If it was not a draft: `gh pr ready $ARGUMENTS --undo`. Do not cancel runs
    already going: one in progress finishes on a stale head, which does no harm.
 3. Post `gh pr comment $ARGUMENTS --body "Review loop started. Fix commits
@@ -46,9 +50,24 @@ After the workflow returns, whatever its status:
    (`run_in_background`) and carry on until it reports back; its last line is
    the outcome. Never a `sleep` before it, and never repeated hand polls.
 
-If the session dies mid-loop, the PR is left a draft with a "started" comment
-and no "finished" one. That pair is the signal: finish or re-run the loop, then
+## Resuming a killed loop
+
+If the session dies or the loop is stopped mid-run, the PR is left a draft with
+a "started" comment and no "finished" one. That pair is the signal, and the PR
+is the loop's whole state: its commits and its open threads. To resume, run
+`/pr-loop <n>` again. When step 1 finds the pair, pass `startAt: "rereview"`
+unless the invocation names a `startAt` itself: round 1 then verifies the fixes
+already pushed, resolves their threads and reviews the change as a whole,
+instead of posting the open findings again as duplicates.
+
+The killed run made the PR a draft, and step 1 cannot tell that from a draft
+the author left, so step 5 leaves it a draft. Say so in the finished comment:
 mark it ready with `~/.claude/scripts/pr-ready.sh <n>`, never `gh pr ready`.
+
+Prefer this to the Workflow tool's `resumeFromRunId`. That replays cached calls
+only while `pr-loop.js` is unchanged between the runs: an edited prompt, or a
+reinstall that changed one, reruns everything from the first changed call. Never
+patch `pr-loop.js` to resume, nor to add a rule for one run (see `extraRules`).
 
 Call the `Workflow` tool with:
 - `scriptPath`: the ABSOLUTE path to `pr-loop.js` — your home directory followed

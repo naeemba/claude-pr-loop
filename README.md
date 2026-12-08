@@ -233,7 +233,7 @@ Pass an object instead of a bare number:
 |---|---|---|
 | `stopAt` | `low` | The severity floor. `nit` only stops on a fully clean change. |
 | `maxRounds` | `6` | The round cap. |
-| `startAt: "rereview"` | — | Begin round 1 with `/pr-rereview`. For a change whose findings were already fixed elsewhere: without it, round 1 reviews the fixed head from scratch and the fix agent burns itself replying to duplicates it just made. |
+| `startAt: "rereview"` | — | Begin round 1 with `/pr-rereview`. For a change whose findings were already fixed elsewhere, or a loop killed partway (see below): without it, round 1 reviews the fixed head from scratch and the fix agent burns itself replying to duplicates it just made. |
 | `worktree: true` | — | Run every round's agent in its own git worktree, so the loop never touches the branch you have checked out. |
 | `model` | — | One model for review, fix and conflicts together. Each per-stage option below beats it. |
 | `reviewModel` | `opus` | Model for review rounds and the final check. `null`, `"session"` or `"inherit"` puts them on the session's model and effort. |
@@ -243,6 +243,23 @@ Pass an object instead of a bare number:
 | `extraRules` | — | A string of rules for this run, appended to every agent's prompt and winning over the command files where they differ, never over the loop's own limits (a check that never fixes, never starting the loop, no attribution): the diff's scope, "never rebase", how to run the tests. Use it instead of copying or patching `pr-loop.js`. |
 | `forge: "gitlab"` | `github` | Set by `/mr-loop`. Not optional there. |
 | `mergeable` | — | The word `pr-mergeable.sh` printed, passed by both loop commands. `MERGEABLE` skips the conflict agent; anything else runs it. |
+
+### Resuming a killed loop
+
+The pull request is the loop's state: its commits and its open threads. A loop
+killed partway leaves it a draft with a `Review loop started` comment and no
+`Review loop finished`. Run `/pr-loop <n>` again: it sees that pair and passes
+`startAt: "rereview"` itself, so round 1 verifies the fixes already pushed and
+reviews the change as a whole. It leaves the PR a draft at the end, since it
+can't tell the killed run's draft from yours; mark it ready with
+`pr-ready.sh`. `/mr-loop` posts no such comments, so on GitLab pass
+`startAt: "rereview"` yourself.
+
+The Workflow tool's `resumeFromRunId` is not the way back. It replays cached
+calls only while `pr-loop.js` is unchanged between the two runs: a prompt edited
+in between, by hand or by a reinstall, reruns everything from the first changed
+call. Don't patch the installed copy to add a rule for one run either; that is
+what `extraRules` is for.
 
 ### Conflicts first
 
@@ -331,14 +348,6 @@ that's the main edit this repo expects you to make.
 not to mention AI tooling in commits or replies. That's a personal preference.
 Delete the constant and its two uses if you'd rather have AI-authored commits
 labelled as such.
-
-**`pr-loop.js` injects a `HEAVY_CHECKS` instruction** telling every round that
-runs the repo's checks to send a whole suite through Dashboard's job queue with
-`job run --wait` when `DASHBOARD_COMMAND` is set. A current Dashboard build
-already tells its subagents the same thing, so this is a fallback for an older
-one, and a copy that goes stale if Dashboard changes the command. Delete the
-constant and its four uses if you don't run under Dashboard, or once every
-build you use gives the instruction itself.
 
 **`pr-address` never resolves threads, by design.** The fixer replies with a
 commit SHA and leaves the thread open; only `pr-rereview` resolves, and only
