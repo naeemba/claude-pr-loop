@@ -9,9 +9,11 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 mkdir -p "$work/bin"
 
-# gh stub: applies the --jq program to $PR_JSON, as gh does.
+# gh stub: `gh api user` is the account `me`; otherwise applies the --jq
+# program to $PR_JSON, as gh does.
 cat > "$work/bin/gh" <<'STUB'
 #!/usr/bin/env bash
+[ "$1 $2" = "api user" ] && { echo me; exit 0; }
 while [ $# -gt 0 ] && [ "$1" != --jq ]; do shift; done
 jq -r "$2" <<<"$PR_JSON"
 STUB
@@ -57,5 +59,11 @@ run "$started" "$(review me 2026-01-04T00:00:00Z)"
 # Someone else's review after it does not mean the loop reviewed.
 run "$started" "$(review teammate 2026-01-04T00:00:00Z)"
 [ "${out#*/}" = unreviewed ] || fail "other author's review: $out"
+
+# A marker someone else posted does not open or close a loop.
+run "$(comment teammate 2026-01-01T00:00:00Z "$ready")" ''
+[ "$out" = none/none ] || fail "other author's started: $out"
+run "$(comment me 2026-01-01T00:00:00Z "$ready"),$(comment teammate 2026-01-02T00:00:00Z 'Review loop finished: converged')" ''
+[ "$out" = "Review loop started (PR was ready)./unreviewed" ] || fail "other author's finished: $out"
 
 echo "pr-loop-state.sh: all checks passed"

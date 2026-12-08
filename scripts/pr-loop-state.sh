@@ -12,13 +12,18 @@
 #      submitted a review since, `unreviewed` when it has not, else `none`
 #
 # A started comment with no finished one after it is a loop killed partway.
-# Only the loop's own account counts on line 4: a teammate or a bot reviewing
-# while the killed run was going does not mean the loop's round 1 posted.
+# Only the loop's own account counts, on lines 3 and 4: a marker comment
+# anyone else posts is ignored, so a commenter cannot make a later run skip
+# its full review, and a teammate or a bot reviewing while the killed run was
+# going does not mean the loop's round 1 posted.
 set -uo pipefail
 pr=${1:?usage: pr-loop-state.sh <pr-number>}
+PR_LOOP_LOGIN=$(gh api user --jq .login) || exit 1
+export PR_LOOP_LOGIN
 
 gh pr view "$pr" --json isDraft,headRefName,comments,reviews --jq '
-  [.comments[] | select(.body | test("^Review loop (started|finished)"))] as $markers
+  [.comments[] | select(.author.login == $ENV.PR_LOOP_LOGIN
+                        and (.body | test("^Review loop (started|finished)")))] as $markers
   | ($markers | map(.body | startswith("Review loop finished")) | rindex(true) // -1) as $finished
   | $markers[$finished + 1:] as $open
   | .isDraft,
