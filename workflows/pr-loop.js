@@ -130,12 +130,12 @@ const REVIEW_MODEL = readModelArgument('reviewModel', 'opus')
 const FIX_MODEL = readModelArgument('fixModel', 'inherit')
 const CONFLICTS_MODEL = readModelArgument('conflictsModel', 'inherit')
 
-// Review, re-review, conflicts and the final check run without the Skill tool:
-// none of their command files names a skill, and a subagent with the tool
+// Review, re-review, conflicts, the final check and its revert run without the
+// Skill tool: none of their prompts names a skill, and a subagent with the tool
 // carries the whole skills listing, about 10.8k tokens of every round's prompt.
-// Fix rounds and the revert keep it; fix rounds run /simplify. Pass
-// `reviewSkills: true` to give the tool back to those four, for a command file
-// that comes to need a skill there.
+// Only fix rounds keep it: pr-address.md sends a conflicted push to
+// /pr-conflicts. Pass `reviewSkills: true` to give the tool back to the others,
+// for a command file that comes to need a skill there.
 if ('reviewSkills' in workflowArguments && typeof workflowArguments.reviewSkills !== 'boolean') {
   throw new Error('pr-loop: reviewSkills must be true or false')
 }
@@ -613,6 +613,7 @@ const checkLastFix = async (fix) => {
   const revert = await runAgentWithRetry(revertPrompt(rejected), modelOptions(FIX_MODEL, {
     label: 'final-revert',
     schema: REVERT_SCHEMA,
+    ...reviewSkillOptions,
     isolation: ISOLATION,
     effort: 'low',
   }))
