@@ -22,7 +22,7 @@ Call the `Workflow` tool with:
   call as the auth check below, after it; the workflow cannot run commands, and
   MERGEABLE spares it the conflict agent. If the script fails, pass no word.
   Plus any of `stopAt`, `maxRounds`, `startAt`, `worktree`, `model`,
-  `reviewModel`, `fixModel`, `conflictsModel` and `extraRules`, which mean
+  `reviewModel`, `fixModel`, `conflictsModel`, `reviewSkills` and `extraRules`, which mean
   exactly what they mean for `/pr-loop`; see that file for each, and for the
   rule against patching `pr-loop.js` for one run. **`forge` is not optional here**: leave it out and
   every round runs the GitHub commands and `gh` against a project that has no
