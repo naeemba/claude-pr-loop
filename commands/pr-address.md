@@ -1,8 +1,6 @@
 ---
 description: Address review comments on a PR — fix valid ones, reject invalid ones with explanation
 argument-hint: <pr-number>
-model: sonnet
-effort: low
 ---
 
 Check PR #$ARGUMENTS. There are review comments — go through each one:

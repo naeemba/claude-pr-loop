@@ -1,8 +1,6 @@
 ---
 description: Resolve a GitLab MR's conflicts with its target branch — merge the target in, resolve by hand, never rebase
 argument-hint: <mr-iid>
-model: sonnet
-effort: low
 ---
 
 Resolve the conflicts on merge request !$ARGUMENTS on GitLab.
