@@ -1,8 +1,6 @@
 ---
 description: Address review comments on a GitLab MR — fix valid ones, reject invalid ones with explanation
 argument-hint: <mr-iid>
-model: sonnet
-effort: low
 ---
 
 Address the review comments on merge request !$ARGUMENTS on GitLab.

@@ -1,8 +1,6 @@
 ---
 description: Resolve a PR's conflicts with its base branch — merge the base in, resolve by hand, never rebase
 argument-hint: <pr-number>
-model: sonnet
-effort: low
 ---
 
 Check whether PR #$ARGUMENTS conflicts with its base branch, and if it does,

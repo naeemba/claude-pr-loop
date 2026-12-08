@@ -26,8 +26,9 @@ const runWith = async (args, answers) => {
     if (!(options.label in answers)) throw new Error(`unexpected agent ${options.label}`)
     return answers[options.label]
   }
-  const result = await runScript(args, agent, () => {}, () => {})
-  return { result, calls }
+  const logs = []
+  const result = await runScript(args, agent, () => {}, (line) => logs.push(line))
+  return { result, calls, logs }
 }
 
 const cleanMerge = { summary: 'no conflict', hadConflicts: false, resolved: false, files: [], checks: '' }
@@ -44,6 +45,8 @@ const renameFinding = { threadId: 'T1', path: 'a.ts:1', severity: 'low', title: 
 const typoRejection = {
   threadId: 'T2', path: 'b.ts:2', severity: 'nit', title: 'typo', outcome: 'rejected', sha: '', reason: 'the typo is the upstream API spelling',
 }
+
+const fixedRename = { summary: 'fixed', commitShas: [], pushed: true, findings: [renameFinding], needsAccess: [] }
 
 const floorReview = { ...cleanReview, unresolvedCommentsRemaining: 1, remainingAtOrBelowFloor: ['a.ts:1 — [low] — rename'] }
 
@@ -154,8 +157,7 @@ test('an agent error still reports the commits earlier rounds pushed', async () 
 })
 
 test('review rounds pin opus at high effort, fix and conflicts stay on the session', async () => {
-  const fix = { summary: 'fixed', commitShas: [], pushed: true, findings: [renameFinding], needsAccess: [] }
-  const { calls } = await runWith('13', { conflicts: cleanMerge, 'review-r1': floorReview, 'fix-r1': fix })
+  const { calls } = await runWith('13', { conflicts: cleanMerge, 'review-r1': floorReview, 'fix-r1': fixedRename })
   const byLabel = Object.fromEntries(calls.map((call) => [call.label, call.options]))
   assert.equal(byLabel['review-r1'].model, 'opus')
   assert.equal(byLabel['review-r1'].effort, 'high')
@@ -166,10 +168,9 @@ test('review rounds pin opus at high effort, fix and conflicts stay on the sessi
 })
 
 test('a pinned fix model runs at low effort, a session review model drops both keys', async () => {
-  const fix = { summary: 'fixed', commitShas: [], pushed: true, findings: [renameFinding], needsAccess: [] }
   const { calls } = await runWith(
     { pr: '13', fixModel: 'sonnet', reviewModel: null },
-    { conflicts: cleanMerge, 'review-r1': floorReview, 'fix-r1': fix },
+    { conflicts: cleanMerge, 'review-r1': floorReview, 'fix-r1': fixedRename },
   )
   const byLabel = Object.fromEntries(calls.map((call) => [call.label, call.options]))
   assert.equal(byLabel['fix-r1'].model, 'sonnet')
@@ -180,6 +181,33 @@ test('a pinned fix model runs at low effort, a session review model drops both k
 
 test('an unknown model name is rejected before any agent runs', async () => {
   await assert.rejects(runWith({ pr: '13', fixModel: 'gpt' }, {}), /fixModel must be/)
+})
+
+test('model moves every stage, and a per-stage argument still beats it', async () => {
+  const answers = { conflicts: cleanMerge, 'review-r1': floorReview, 'fix-r1': fixedRename }
+  const modelsOf = async (args) => {
+    const { calls } = await runWith({ pr: '13', ...args }, answers)
+    return Object.fromEntries(calls.map((call) => [call.label, call.options.model]))
+  }
+  assert.deepEqual(await modelsOf({ model: 'fable' }), { conflicts: 'fable', 'review-r1': 'fable', 'fix-r1': 'fable' })
+  assert.deepEqual(
+    await modelsOf({ model: 'fable', reviewModel: 'opus', conflictsModel: null }),
+    { conflicts: undefined, 'review-r1': 'opus', 'fix-r1': 'fable' },
+  )
+  assert.deepEqual(await modelsOf({ model: null }), { conflicts: undefined, 'review-r1': undefined, 'fix-r1': undefined })
+})
+
+test('an unknown model is rejected even when every stage overrides it', async () => {
+  await assert.rejects(
+    runWith({ pr: '13', model: 'gpt', reviewModel: 'opus', fixModel: 'opus', conflictsModel: 'opus' }, {}),
+    /model must be/,
+  )
+})
+
+test('the log names the model a round asked for, not one it claims ran', async () => {
+  const { logs } = await runWith('13', { conflicts: cleanMerge, 'review-r1': cleanReview })
+  assert.ok(logs.includes('conflicts: asked: model=session effort=session'), logs.join('\n'))
+  assert.ok(logs.includes('review-r1: asked: model=opus effort=high'), logs.join('\n'))
 })
 
 test('a conflict step that never answers still lets the rounds run', async () => {

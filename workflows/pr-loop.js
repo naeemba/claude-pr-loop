@@ -3,10 +3,10 @@ export const meta = {
   description: 'Chained review -> fix -> re-review loop using fresh-context subagents. GitHub PRs or GitLab MRs.',
   whenToUse: 'Triggered by /pr-loop <pr#> or /mr-loop <mr-iid>. Loops review/fix/re-review until convergence or max rounds.',
   // `meta` must be a pure literal, so these `model` values are the defaults
-  // only — they cannot read reviewModel/fixModel/conflictsModel and go stale
-  // the moment a call overrides one. No agent reads them: editing them changes
-  // nothing that runs. `runAgentWithRetry` logs the model and effort it
-  // actually used for each round; treat these as documentation, not truth.
+  // only — they cannot read model/reviewModel/fixModel/conflictsModel and go
+  // stale the moment a call overrides one. No agent reads them: editing them
+  // changes nothing that runs. `runAgentWithRetry` logs the model and effort
+  // each round asked for; treat these as documentation, not truth.
   phases: [
     { title: 'Conflicts', detail: 'Runs /pr-conflicts verbatim in a fresh session, unless the caller passed mergeable: MERGEABLE', model: 'inherit' },
     { title: 'Round 1: Review', detail: 'Runs /pr-review verbatim in a fresh session', model: 'opus' },
@@ -102,22 +102,29 @@ const ISOLATION = workflowArguments.worktree ? 'worktree' : undefined
 // session that typed `/pr-loop` — because applying a review decision and
 // merging the base are judgment calls that benefit from the session's strength,
 // and pinning sonnet was downgrading them when the session ran a stronger model. Pass
-// `reviewModel`/`fixModel`/`conflictsModel` to override; pass `null` (JSON has
-// no `undefined`), `"session"` or `"inherit"` for any of them to put that
-// round's model AND effort back on the session's instead of a pinned pair.
-// Review defaults still mirror pr-review.md/pr-rereview.md (opus/high). Fix and
-// conflicts intentionally do NOT mirror pr-address.md/pr-conflicts.md
-// frontmatter (still sonnet for standalone `/pr-address` / `/pr-conflicts`).
+// `model` to move all three at once, or `reviewModel`/`fixModel`/
+// `conflictsModel` to move one; a per-stage argument beats `model`, which beats
+// the stage's default. Pass `null` (JSON has no `undefined`), `"session"` or
+// `"inherit"` for any of them to put that round's model AND effort back on the
+// session's instead of a pinned pair. Review defaults still mirror
+// pr-review.md/pr-rereview.md (opus/high).
+//
+// None of this outranks CLAUDE_CODE_SUBAGENT_MODEL with
+// CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1, which puts every agent below on the forced
+// model whatever `model` it is handed. Leave it that way: Dashboard's one
+// override depends on it.
 const SESSION_MODEL_VALUES = [null, 'session', 'inherit']
 const KNOWN_MODELS = ['haiku', 'sonnet', 'opus', 'fable']
 const isValidModelArgument = (value) =>
   SESSION_MODEL_VALUES.includes(value) || KNOWN_MODELS.includes(value) || (typeof value === 'string' && value.includes('-'))
-const readModelArgument = (key, fallback) => {
-  const value = key in workflowArguments ? workflowArguments[key] : fallback
-  if (!isValidModelArgument(value)) {
+for (const key of ['model', 'reviewModel', 'fixModel', 'conflictsModel']) {
+  if (key in workflowArguments && !isValidModelArgument(workflowArguments[key])) {
     throw new Error(`pr-loop: ${key} must be null, "session", "inherit", one of ${KNOWN_MODELS.join(', ')}, or a full model ID`)
   }
-  return value
+}
+const readModelArgument = (key, stageDefault) => {
+  if (key in workflowArguments) return workflowArguments[key]
+  return 'model' in workflowArguments ? workflowArguments.model : stageDefault
 }
 const REVIEW_MODEL = readModelArgument('reviewModel', 'opus')
 const FIX_MODEL = readModelArgument('fixModel', 'inherit')
@@ -382,7 +389,9 @@ thing twice.
 const runAgentWithRetry = async (basePrompt, options) => {
   const prompt = basePrompt + RULES_SUFFIX
   const labels = [options.label, `${options.label}-retry`, `${options.label}-retry2`]
-  log(`${options.label}: model=${options.model || 'session'} effort=${options.effort || 'session'}`)
+  // `agent()` does not report the model a round ran on, and a forced subagent
+  // model replaces the one asked for, so this is the request, not the fact.
+  log(`${options.label}: asked: model=${options.model || 'session'} effort=${options.effort || 'session'}`)
   for (const [attempt, label] of labels.entries()) {
     const attemptPrompt = attempt === 0 ? prompt : `${prompt}\n\n${RETRY_CAUTION}`
     try {
