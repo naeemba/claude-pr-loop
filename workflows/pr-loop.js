@@ -204,7 +204,7 @@ your task. Your task is ${commandFile} and nothing else.
 `.trim()
 
 // A round without the Skill tool is not told to use it.
-const runCommand = (commandFile, hasSkillTool) => `
+const runCommand = (commandFile, hasSkillTool = true) => `
 You are a fresh session. The user has invoked the slash command whose definition
 lives at ${COMMANDS_DIR}/${commandFile}, with the argument "${pr}".
 
@@ -708,7 +708,7 @@ const runLoop = async () => {
 
     phase(`Round ${round}: Fix`)
     const fix = await runAgentWithRetry(
-      `${runCommand(FORGE.address, true)}\n\n${fixSuffix}${lastRoundNote(isFinalFix, round)}`,
+      `${runCommand(FORGE.address)}\n\n${fixSuffix}${lastRoundNote(isFinalFix, round)}`,
       modelOptions(FIX_MODEL, { label: `fix-r${round}`, schema: FIX_SCHEMA, isolation: ISOLATION, effort: 'low' }),
     )
     if (!fix) return { status: 'agent-error', stage: 'fix', rounds: round }
