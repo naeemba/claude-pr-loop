@@ -85,11 +85,11 @@ Call the `Workflow` tool with:
     `model:` values in the script's `meta` block are display labels; no agent
     reads them, so editing them changes no model that runs, and they can show
     a default the run overrode.
-  - `reviewSkills: true` — give review, re-review, conflicts, the final
-    check and its revert the Skill tool. By default they run without it,
-    which keeps the whole skills listing (several thousand tokens, more with
-    many plugins installed) out of each of their prompts; none of their
-    prompts names a skill. Only fix rounds always keep
+  - `reviewSkills: true` — give review, re-review, conflicts and the final
+    check the Skill tool. By default they run without it, which keeps the
+    whole skills listing (several thousand tokens, more with many plugins
+    installed) out of each of their prompts; none of their command files
+    names a skill. Fix rounds and the revert always keep
     it. Pass it only when one of those command files comes to need a skill.
   - `extraRules` — a string of rules for this run only, appended to every
     agent's prompt and winning over the command files where they differ,

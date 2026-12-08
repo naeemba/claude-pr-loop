@@ -246,7 +246,7 @@ test('a final check that accepts ends the run as before, with no revert', async 
   assert.deepEqual(result.blockedOnHuman, [])
 })
 
-test('only fix rounds get the Skill tool, unless reviewSkills gives it back', async () => {
+test('only fix and revert rounds get the Skill tool, unless reviewSkills gives it back', async () => {
   const answers = {
     conflicts: cleanMerge, 'review-r1': floorReview, 're-review-r1': floorReview,
     'fix-r1': pushingFix, 'final-check': verdict(false), 'final-revert': cleanRevert,
@@ -257,10 +257,10 @@ test('only fix rounds get the Skill tool, unless reviewSkills gives it back', as
     for (const startAt of [undefined, 'rereview']) labelled.push(...(await runWith({ pr: '13', startAt, ...args }, answers)).calls)
     return Object.fromEntries(labelled.map((call) => [call.label, call]))
   }
-  const skillless = ['conflicts', 'review-r1', 're-review-r1', 'final-check', 'final-revert']
+  const skillless = ['conflicts', 'review-r1', 're-review-r1', 'final-check']
   const plain = await callsOf({})
   for (const label of skillless) assert.deepEqual(plain[label].options.disallowedTools, ['Skill'], label)
-  assert.ok(!('disallowedTools' in plain['fix-r1'].options))
+  for (const label of ['fix-r1', 'final-revert']) assert.ok(!('disallowedTools' in plain[label].options), label)
   for (const label of ['conflicts', 'review-r1', 're-review-r1']) assert.doesNotMatch(plain[label].prompt, /Skill tool and follow/, label)
   assert.match(plain['fix-r1'].prompt, /Skill tool and follow/)
 
