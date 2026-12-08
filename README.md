@@ -50,10 +50,10 @@ opinion of its own work.
 | `scripts/pr-wait-checks.sh` | Waits for CI on a PR's head commit: Dashboard's `pr wait` when available, else `gh run watch` on that commit's runs, where a run with every job skipped counts as no run yet, never as a pass. |
 | `scripts/pr-mergeable.sh` | Prints MERGEABLE, CONFLICTING or UNKNOWN for a PR, or with `--forge gitlab` an MR, reading again while the forge is still working it out. The loop commands pass its word to the workflow. |
 | `scripts/pr-ready.sh` | Marks a draft PR ready, refusing one that conflicts with its base so the base is merged while it is still a draft: reads `mergeable` with `pr-mergeable.sh` first, then marks ready with Dashboard's `pr ready` when available, else `gh pr ready`. |
+| `scripts/pr-loop-state.sh` | Prints what `/pr-loop` reads before it starts: draft state, head branch, an open `Review loop started` comment left by a killed run, and whether the loop's account has reviewed since. |
 | `scripts/mr-unresolved-threads.sh` | The same for a GitLab MR. |
 | `scripts/gitlab-remote.sh` | Works out which remote is the GitLab one, for repos that keep GitHub on `origin` and GitLab on a second remote. |
 | `install.sh` | Links all of the above into `~/.claude`, one file at a time, and copies the workflow. |
-| `scripts/pr-loop-state.sh` | Prints what `/pr-loop` reads before it starts: draft state, head branch, an open `Review loop started` comment left by a killed run, and whether the loop's account has reviewed since. |
 | `tests/`, `install.test.sh` | Self-checks for the workflow, the GitLab thread lister, the CI wait, the mergeable read, marking ready, the loop state and the install script. |
 
 The review, re-review, address and conflicts commands work standalone. You don't need the loop to use them.
