@@ -124,7 +124,7 @@ Everything is optional. Environment variables go in the `env` block of
 | Review, re-review rounds | `/pr-review`, `/pr-rereview` | `opus`, high — pinned, so a cheaper session can't downgrade the rounds that decide what's wrong. `reviewModel` overrides. |
 | Fix rounds | `/pr-address` | The session's own model and effort. `fixModel` overrides; a pinned model runs at low effort. |
 | Conflict step | `/pr-conflicts` | The session's own. `conflictsModel` overrides; a pinned model runs at low effort. |
-| Standalone `/pr-review`, `/pr-rereview` | frontmatter | `opus`, high — pinned: it beats the session's `--model`. For another model, run `/pr-loop` with `reviewModel` or `model`. |
+| Standalone `/pr-review`, `/pr-rereview` | frontmatter | `opus`, high — pinned: it beats the session's `--model`. For another model, run `/pr-loop` with `reviewModel` or `model` — the whole loop, so its fix rounds commit and push to the branch. |
 | Standalone `/pr-address`, `/pr-conflicts` | — | The session's own, as in the loop. |
 | Finders inside a standalone review | `review/standard.md` | Correctness and security/performance on `opus`; patterns, structure, names, reuse, layout and tests on `sonnet`. Verifiers on `opus`. |
 | `/pr-loop` itself | — | The session that typed it. |
