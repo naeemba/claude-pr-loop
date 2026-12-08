@@ -87,8 +87,9 @@ Call the `Workflow` tool with:
     a default the run overrode.
   - `reviewSkills: true` — give review, re-review, conflicts, the final
     check and its revert the Skill tool. By default they run without it,
-    which keeps the skills listing (about 10.8k tokens) out of each of their
-    prompts; none of their prompts names a skill. Only fix rounds always keep
+    which keeps the whole skills listing (several thousand tokens, more with
+    many plugins installed) out of each of their prompts; none of their
+    prompts names a skill. Only fix rounds always keep
     it. Pass it only when one of those command files comes to need a skill.
   - `extraRules` — a string of rules for this run only, appended to every
     agent's prompt and winning over the command files where they differ,

@@ -132,7 +132,8 @@ const CONFLICTS_MODEL = readModelArgument('conflictsModel', 'inherit')
 
 // Review, re-review, conflicts, the final check and its revert run without the
 // Skill tool: none of their prompts names a skill, and a subagent with the tool
-// carries the whole skills listing, about 10.8k tokens of every round's prompt.
+// carries the whole skills listing in every round's prompt (several thousand
+// tokens, more with many plugins installed).
 // Only fix rounds keep it: pr-address.md sends a conflicted push to
 // /pr-conflicts. Pass `reviewSkills: true` to give the tool back to the others,
 // for a command file that comes to need a skill there.
