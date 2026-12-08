@@ -65,9 +65,9 @@ done
 UNSETTLED=1 gitlab true conflict
 [ "$code/$out/$reads" = "0/CONFLICTING/2" ] || fail "gitlab settles: $code/$out/$reads"
 
-# The rest send a whole reply. A draft whose target just moved: recheck reads
-# has_conflicts false under draft_status (seen on a real merge request), so
-# merge_status decides.
+# The rest send a whole reply. A draft whose target just moved: in recheck,
+# has_conflicts reads false (seen on a real, non-draft merge request) and
+# draft_status hides the conflict, so merge_status decides.
 reply() { GLAB_REPLY=$1 run 12 --forge gitlab; }
 PR_MERGEABLE_TRIES=2 reply '{"has_conflicts":false,"merge_status":"cannot_be_merged_recheck","detailed_merge_status":"draft_status"}'
 [ "$code/$out/$reads" = "0/UNKNOWN/2" ] || fail "gitlab draft in recheck: $code/$out/$reads"
