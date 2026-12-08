@@ -23,16 +23,19 @@ Before calling the Workflow tool:
 
 1. In one Bash call, run `~/.claude/scripts/pr-mergeable.sh $ARGUMENTS` and
 
-       gh pr view $ARGUMENTS --json isDraft,headRefName,comments --jq '.isDraft, .headRefName, ([.comments[].body | select(test("^Review loop (started|finished)"))] | last // "none" | split("\n")[0])'
+       gh pr view $ARGUMENTS --json isDraft,headRefName,comments,reviews --jq '[.comments[] | select(.body | test("^Review loop (started|finished)"))] as $m | ($m | map(.body | startswith("Review loop finished")) | rindex(true) // -1) as $f | $m[$f+1:] as $open | .isDraft, .headRefName, (if ($open | length) == 0 then "none" else ($open[0].body | split("\n")[0]) end), (if ($open | length) == 0 then "none" elif any(.reviews[]; .submittedAt > $open[0].createdAt) then "reviewed" else "unreviewed" end)'
 
    Remember whether it was a draft, and the script's one word (MERGEABLE,
    CONFLICTING or UNKNOWN) for `mergeable` in the Workflow args. If the script
-   failed, pass no word. If the last line starts `Review loop started`, an
-   earlier loop was killed partway: this run is its resume (see below).
+   failed, pass no word. If the third line starts `Review loop started`, an
+   earlier loop was killed partway: this run is its resume (see below), and
+   whether the PR was a draft comes from that line, not from `isDraft` — a
+   line naming no state counts as a draft.
 2. If it was not a draft: `gh pr ready $ARGUMENTS --undo`. Do not cancel runs
    already going: one in progress finishes on a stale head, which does no harm.
-3. Post `gh pr comment $ARGUMENTS --body "Review loop started. Fix commits
-   land here while it runs; CI waits until it finishes."`
+3. Post `gh pr comment $ARGUMENTS --body "Review loop started (PR was ready).
+   Fix commits land here while it runs; CI waits until it finishes."`, with
+   `(PR was a draft)` in place of `(PR was ready)` if it was a draft.
 
 After the workflow returns, whatever its status:
 
@@ -55,14 +58,12 @@ After the workflow returns, whatever its status:
 If the session dies or the loop is stopped mid-run, the PR is left a draft with
 a "started" comment and no "finished" one. That pair is the signal, and the PR
 is the loop's whole state: its commits and its open threads. To resume, run
-`/pr-loop <n>` again. When step 1 finds the pair, pass `startAt: "rereview"`
-unless the invocation names a `startAt` itself: round 1 then verifies the fixes
-already pushed, resolves their threads and reviews the change as a whole,
-instead of posting the open findings again as duplicates.
-
-The killed run made the PR a draft, and step 1 cannot tell that from a draft
-the author left, so step 5 leaves it a draft. Say so in the finished comment,
-naming the script step 5 marks it ready with.
+`/pr-loop <n>` again. When step 1 finds the pair and its fourth line is
+`reviewed`, pass `startAt: "rereview"` unless the invocation names a `startAt`
+itself: round 1 then verifies the fixes already pushed, resolves their threads
+and reviews the change as a whole, instead of posting the open findings again
+as duplicates. On `unreviewed` the killed run never posted a review, so round 1
+runs as a normal review.
 
 Prefer this to the Workflow tool's `resumeFromRunId`, which reruns everything
 from the first prompt `pr-loop.js` changed between the runs. Never patch

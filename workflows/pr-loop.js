@@ -164,7 +164,7 @@ IMPORTANT: Never mention Claude, Anthropic, or any AI tooling in commits, commen
 PR replies, or any other written artifact. Write as if a human authored the work.
 `.trim()
 
-// No prompt carries a job-queue or memory rule: Dashboard's heavy-run guard
+// No prompt carries a job-queue rule: Dashboard's heavy-run guard
 // reaches every subagent itself, and a copy here only goes stale.
 
 // Each subagent executes the user's actual slash-command file — no paraphrase,

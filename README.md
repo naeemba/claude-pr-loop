@@ -250,9 +250,10 @@ The pull request is the loop's state: its commits and its open threads. A loop
 killed partway leaves it a draft with a `Review loop started` comment and no
 `Review loop finished`. Run `/pr-loop <n>` again: it sees that pair and passes
 `startAt: "rereview"` itself, so round 1 verifies the fixes already pushed and
-reviews the change as a whole. It leaves the PR a draft at the end, since it
-can't tell the killed run's draft from yours; mark it ready with
-`pr-ready.sh`. `/mr-loop` posts no such comments, so on GitLab pass
+reviews the change as a whole. If no review was posted after the killed run
+started, round 1 reviews from scratch instead. The started comment records
+whether the PR was ready, so the resume marks it ready again at the end.
+`/mr-loop` posts no such comments, so on GitLab pass
 `startAt: "rereview"` yourself.
 
 The Workflow tool's `resumeFromRunId` is not the way back. It replays cached
