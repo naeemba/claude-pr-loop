@@ -65,6 +65,15 @@ done
 UNSETTLED=1 gitlab true conflict
 [ "$code/$out/$reads" = "0/CONFLICTING/2" ] || fail "gitlab settles: $code/$out/$reads"
 
+# A draft whose target just moved: recheck reads has_conflicts false under
+# draft_status (seen on a real merge request), so merge_status decides.
+GLAB_REPLY='{"has_conflicts":false,"merge_status":"cannot_be_merged_recheck","detailed_merge_status":"draft_status"}' PR_MERGEABLE_TRIES=2 run 12 --forge gitlab
+[ "$code/$out/$reads" = "0/UNKNOWN/2" ] || fail "gitlab draft in recheck: $code/$out/$reads"
+GLAB_REPLY='{"has_conflicts":true,"merge_status":"cannot_be_merged","detailed_merge_status":"draft_status"}' run 12 --forge gitlab
+[ "$out" = CONFLICTING ] || fail "gitlab conflicting draft: $code/$out"
+GLAB_REPLY='{"has_conflicts":false,"merge_status":"can_be_merged","detailed_merge_status":"draft_status"}' run 12 --forge gitlab
+[ "$out" = MERGEABLE ] || fail "gitlab clean draft: $code/$out"
+
 # A reply with no detailed_merge_status (GitLab before 15.6) settles on
 # merge_status; with neither field it is UNKNOWN.
 GLAB_REPLY='{"has_conflicts":false,"merge_status":"checking"}' PR_MERGEABLE_TRIES=2 run 12 --forge gitlab

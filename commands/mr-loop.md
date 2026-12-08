@@ -34,7 +34,8 @@ It is the same workflow `/pr-loop` runs; `forge: "gitlab"` only swaps which
 command file each round executes — `/mr-review`, `/mr-rereview`, `/mr-address`
 instead of their `pr-` twins — which script lists the open threads, and how the
 conflict step asks about conflicts (`pr-mergeable.sh --forge gitlab`, which
-reads `detailed_merge_status` and `has_conflicts` on the MR, not `gh pr view`).
+reads `has_conflicts`, `merge_status` and `detailed_merge_status` on the MR, not
+`gh pr view`).
 Rounds, counts, the severity floor and every stopping rule are identical.
 
 Read `~/.claude/commands/pr-loop.md` for the rest: the review dimensions, the
