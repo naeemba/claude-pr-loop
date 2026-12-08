@@ -15,11 +15,15 @@
 #
 # GitHub: `mergeable` only. mergeStateStatus mixes in CI and draft state and
 # reads UNSTABLE on a draft that merges cleanly.
-# GitLab: MERGEABLE when has_conflicts is false and detailed_merge_status is
-# settled. It need not be `mergeable`: a draft reads draft_status, a red
-# pipeline ci_must_pass, and both still merge without conflicts. A reply with no
-# detailed_merge_status (GitLab before 15.6) settles on merge_status instead;
-# one with neither field is UNKNOWN.
+# GitLab: MERGEABLE when has_conflicts is false and both merge_status and
+# detailed_merge_status are settled. The detailed status need not be
+# `mergeable`: a draft reads draft_status, a red pipeline ci_must_pass, and both
+# still merge without conflicts. But a draft reads draft_status over a conflict
+# too, and after its target moves it sits a few seconds in
+# cannot_be_merged_recheck, where has_conflicts reads false. merge_status is all
+# that shows that state, so it is read on every reply. A reply with no
+# detailed_merge_status (GitLab before 15.6) settles on merge_status alone; one
+# with neither field is UNKNOWN.
 set -uo pipefail
 pr=${1:?usage: pr-mergeable.sh <pr-number> [--forge gitlab]}
 forge=github
@@ -30,12 +34,11 @@ if [ "$forge" = gitlab ]; then
   eval "$settings"
   read_once() {
     glab api "projects/$GITLAB_PROJECT/merge_requests/$pr" | jq -er '
-      if .detailed_merge_status == null and .merge_status != null then
-        (if (.merge_status | IN("unchecked", "checking", "cannot_be_merged_recheck")) then "UNKNOWN"
-         elif .has_conflicts or .merge_status == "cannot_be_merged" then "CONFLICTING"
-         else "MERGEABLE" end)
-      elif (.detailed_merge_status | IN(null, "checking", "unchecked", "preparing")) then "UNKNOWN"
-      elif .has_conflicts or .detailed_merge_status == "conflict" then "CONFLICTING"
+      if .detailed_merge_status == null and .merge_status == null then "UNKNOWN"
+      elif (.merge_status | IN("unchecked", "checking", "cannot_be_merged_recheck"))
+        or (.detailed_merge_status | IN("checking", "unchecked", "preparing")) then "UNKNOWN"
+      elif .has_conflicts or .merge_status == "cannot_be_merged"
+        or .detailed_merge_status == "conflict" then "CONFLICTING"
       else "MERGEABLE" end'
   }
 else
