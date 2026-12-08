@@ -65,24 +65,26 @@ done
 UNSETTLED=1 gitlab true conflict
 [ "$code/$out/$reads" = "0/CONFLICTING/2" ] || fail "gitlab settles: $code/$out/$reads"
 
-# A draft whose target just moved: recheck reads has_conflicts false under
-# draft_status (seen on a real merge request), so merge_status decides.
-GLAB_REPLY='{"has_conflicts":false,"merge_status":"cannot_be_merged_recheck","detailed_merge_status":"draft_status"}' PR_MERGEABLE_TRIES=2 run 12 --forge gitlab
+# The rest send a whole reply. A draft whose target just moved: recheck reads
+# has_conflicts false under draft_status (seen on a real merge request), so
+# merge_status decides.
+reply() { GLAB_REPLY=$1 run 12 --forge gitlab; }
+PR_MERGEABLE_TRIES=2 reply '{"has_conflicts":false,"merge_status":"cannot_be_merged_recheck","detailed_merge_status":"draft_status"}'
 [ "$code/$out/$reads" = "0/UNKNOWN/2" ] || fail "gitlab draft in recheck: $code/$out/$reads"
-GLAB_REPLY='{"has_conflicts":true,"merge_status":"cannot_be_merged","detailed_merge_status":"draft_status"}' run 12 --forge gitlab
+reply '{"has_conflicts":false,"merge_status":"cannot_be_merged","detailed_merge_status":"draft_status"}'
 [ "$out" = CONFLICTING ] || fail "gitlab conflicting draft: $code/$out"
-GLAB_REPLY='{"has_conflicts":false,"merge_status":"can_be_merged","detailed_merge_status":"draft_status"}' run 12 --forge gitlab
+reply '{"has_conflicts":false,"merge_status":"can_be_merged","detailed_merge_status":"draft_status"}'
 [ "$out" = MERGEABLE ] || fail "gitlab clean draft: $code/$out"
 
 # A reply with no detailed_merge_status (GitLab before 15.6) settles on
 # merge_status; with neither field it is UNKNOWN.
-GLAB_REPLY='{"has_conflicts":false,"merge_status":"checking"}' PR_MERGEABLE_TRIES=2 run 12 --forge gitlab
+PR_MERGEABLE_TRIES=2 reply '{"has_conflicts":false,"merge_status":"checking"}'
 [ "$code/$out/$reads" = "0/UNKNOWN/2" ] || fail "gitlab no detailed status: $code/$out/$reads"
-GLAB_REPLY='{"has_conflicts":true,"merge_status":"cannot_be_merged"}' run 12 --forge gitlab
+reply '{"has_conflicts":false,"merge_status":"cannot_be_merged"}'
 [ "$out" = CONFLICTING ] || fail "gitlab cannot_be_merged: $code/$out"
-GLAB_REPLY='{"has_conflicts":false,"merge_status":"can_be_merged"}' run 12 --forge gitlab
+reply '{"has_conflicts":false,"merge_status":"can_be_merged"}'
 [ "$out" = MERGEABLE ] || fail "gitlab can_be_merged: $code/$out"
-GLAB_REPLY='{"has_conflicts":false}' PR_MERGEABLE_TRIES=2 run 12 --forge gitlab
+PR_MERGEABLE_TRIES=2 reply '{"has_conflicts":false}'
 [ "$code/$out/$reads" = "0/UNKNOWN/2" ] || fail "gitlab no status at all: $code/$out/$reads"
 
 # Called through a link, it still finds gitlab-remote.sh beside the real file.
