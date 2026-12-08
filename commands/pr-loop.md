@@ -26,10 +26,11 @@ Before calling the Workflow tool:
    branch, the open started comment's first line or `none`, and `reviewed`,
    `unreviewed` or `none`). Remember whether it was a draft, and
    `pr-mergeable.sh`'s one word (MERGEABLE, CONFLICTING or UNKNOWN) for
-   `mergeable` in the Workflow args. If that script failed, pass no word. If the third line starts `Review loop started`, an
-   earlier loop was killed partway: this run is its resume (see below), and
-   whether the PR was a draft comes from that line, not from `isDraft` — a
-   line naming no state counts as a draft.
+   `mergeable` in the Workflow args. If that script failed, pass no word. If
+   the third line starts `Review loop started`, an earlier loop was killed
+   partway: this run is its resume (see below), and whether the PR was a
+   draft comes from that line, not from `isDraft` — a line naming no state
+   counts as a draft.
 2. If it was not a draft: `gh pr ready $ARGUMENTS --undo`. Do not cancel runs
    already going: one in progress finishes on a stale head, which does no harm.
 3. Post `gh pr comment $ARGUMENTS --body "Review loop started (PR was ready).

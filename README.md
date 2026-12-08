@@ -255,10 +255,9 @@ reviews the change as a whole. If the loop's account posted no review after the
 killed run started, round 1 reviews from scratch instead. If the run was killed
 while round 1 was still posting its comments, run `/pr-review <n>` by hand
 before resuming: the resume only re-reviews, so the unposted findings are never
-looked for. The started comment records
-whether the PR was ready, so the resume marks it ready again at the end.
-`/mr-loop` posts no such comments, so on GitLab pass
-`startAt: "rereview"` yourself.
+looked for. The started comment records whether the PR was ready, so the
+resume marks it ready again at the end. `/mr-loop` posts no such comments, so
+on GitLab pass `startAt: "rereview"` yourself.
 
 The Workflow tool's `resumeFromRunId` is not the way back. It replays cached
 calls only while `pr-loop.js` is unchanged between the two runs: a prompt edited
