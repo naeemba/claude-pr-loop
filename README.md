@@ -124,8 +124,8 @@ Everything is optional. Environment variables go in the `env` block of
 | Review, re-review rounds | `/pr-review`, `/pr-rereview` | `opus`, high — pinned, so a cheaper session can't downgrade the rounds that decide what's wrong. `reviewModel` overrides. |
 | Fix rounds | `/pr-address` | The session's own model and effort. `fixModel` overrides; a pinned model runs at low effort. |
 | Conflict step | `/pr-conflicts` | The session's own. `conflictsModel` overrides; a pinned model runs at low effort. |
-| Standalone `/pr-review`, `/pr-rereview` | frontmatter | `opus`, high. |
-| Standalone `/pr-address`, `/pr-conflicts` | frontmatter | `sonnet`, low. |
+| Standalone `/pr-review`, `/pr-rereview` | frontmatter | `opus`, high — pinned: it beats the session's `--model`. For another model, run `/pr-loop` with `reviewModel` or `model`. |
+| Standalone `/pr-address`, `/pr-conflicts` | — | The session's own, as in the loop. |
 | Finders inside a standalone review | `review/standard.md` | Correctness and security/performance on `opus`; patterns, structure, names, reuse, layout and tests on `sonnet`. Verifiers on `opus`. |
 | `/pr-loop` itself | — | The session that typed it. |
 
@@ -235,6 +235,7 @@ Pass an object instead of a bare number:
 | `maxRounds` | `6` | The round cap. |
 | `startAt: "rereview"` | — | Begin round 1 with `/pr-rereview`. For a change whose findings were already fixed elsewhere: without it, round 1 reviews the fixed head from scratch and the fix agent burns itself replying to duplicates it just made. |
 | `worktree: true` | — | Run every round's agent in its own git worktree, so the loop never touches the branch you have checked out. |
+| `model` | — | One model for review, fix and conflicts together. Each per-stage option below beats it. |
 | `reviewModel` | `opus` | Model for review rounds and the final check. `null`, `"session"` or `"inherit"` puts them on the session's model and effort. |
 | `fixModel` | `inherit` | Model for fix rounds and the final check's revert. |
 | `conflictsModel` | `inherit` | Model for the conflict step. |

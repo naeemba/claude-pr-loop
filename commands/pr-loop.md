@@ -65,23 +65,26 @@ Call the `Workflow` tool with:
   - `worktree: true` — run every round's agent in its own git worktree, so the
     loop never touches the branch checked out in the working copy. Use it when
     you want to keep working while the loop runs.
-  - `reviewModel` / `fixModel` / `conflictsModel` — the model (and, with it, the
-    effort) each kind of round runs at. `reviewModel` defaults to `opus` at
-    high effort and stays pinned so a cheaper parent session cannot quietly
-    downgrade the only rounds deciding what is wrong with the code.
-    `fixModel` and `conflictsModel` default to `inherit` — same model and
-    effort as the session that typed `/pr-loop`. Pass an explicit tier (`sonnet`, `opus`, …) to pin those rounds,
-    at low effort;
-    pass `null`, `"session"` or `"inherit"` for `reviewModel` to put review on
-    the session too. This command file itself has no `model`/`effort`
-    frontmatter and always runs on the session that typed `/pr-loop`.
-    Every agent the loop starts takes its model from these three: conflicts
-    from `conflictsModel`, review, re-review and the final check from
-    `reviewModel`, fix and the final check's revert from `fixModel`. To run
-    the whole loop on one model, pass it for all three. The `model:` values in
-    the script's `meta` block are display labels; no agent reads them, so
-    editing them changes no model that runs, and they can show a default the
-    run overrode.
+  - `model` — one model for every round: review, fix and conflicts. To run
+    the whole loop on one model, pass this rather than the three below.
+  - `reviewModel` / `fixModel` / `conflictsModel` — the model (and, with it,
+    the effort) each kind of round runs at. Each beats `model`, which beats
+    the round's default. `reviewModel` defaults to `opus` at high effort and
+    stays pinned so a cheaper parent session cannot quietly downgrade the only
+    rounds deciding what is wrong with the code. `fixModel` and
+    `conflictsModel` default to `inherit` — same model and effort as the
+    session that typed `/pr-loop`. Pass an explicit tier (`sonnet`, `opus`, …)
+    to pin those rounds, at low effort; pass `null`, `"session"` or
+    `"inherit"` for `reviewModel` to put review on the session too. This
+    command file itself has no `model`/`effort` frontmatter and always runs on
+    the session that typed `/pr-loop`. Conflicts takes its model from
+    `conflictsModel`; review, re-review and the final check from
+    `reviewModel`; fix and the final check's revert from `fixModel`. A forced
+    subagent model (`CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1`) beats all of these,
+    so the log's `asked: model=…` is the request, not the model that ran. The
+    `model:` values in the script's `meta` block are display labels; no agent
+    reads them, so editing them changes no model that runs, and they can show
+    a default the run overrode.
   - `extraRules` — a string of rules for this run only, appended to every
     agent's prompt and winning over the command files where they differ,
     never over the loop's own limits (a check that never fixes, never starting
