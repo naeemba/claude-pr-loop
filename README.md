@@ -53,7 +53,8 @@ opinion of its own work.
 | `scripts/mr-unresolved-threads.sh` | The same for a GitLab MR. |
 | `scripts/gitlab-remote.sh` | Works out which remote is the GitLab one, for repos that keep GitHub on `origin` and GitLab on a second remote. |
 | `install.sh` | Links all of the above into `~/.claude`, one file at a time, and copies the workflow. |
-| `tests/`, `install.test.sh` | Self-checks for the workflow, the GitLab thread lister, the CI wait, the mergeable read, marking ready and the install script. |
+| `scripts/pr-loop-state.sh` | Prints what `/pr-loop` reads before it starts: draft state, head branch, an open `Review loop started` comment left by a killed run, and whether the loop's account has reviewed since. |
+| `tests/`, `install.test.sh` | Self-checks for the workflow, the GitLab thread lister, the CI wait, the mergeable read, marking ready, the loop state and the install script. |
 
 The review, re-review, address and conflicts commands work standalone. You don't need the loop to use them.
 
@@ -250,8 +251,11 @@ The pull request is the loop's state: its commits and its open threads. A loop
 killed partway leaves it a draft with a `Review loop started` comment and no
 `Review loop finished`. Run `/pr-loop <n>` again: it sees that pair and passes
 `startAt: "rereview"` itself, so round 1 verifies the fixes already pushed and
-reviews the change as a whole. If no review was posted after the killed run
-started, round 1 reviews from scratch instead. The started comment records
+reviews the change as a whole. If the loop's account posted no review after the
+killed run started, round 1 reviews from scratch instead. If the run was killed
+while round 1 was still posting its comments, run `/pr-review <n>` by hand
+before resuming: the resume only re-reviews, so the unposted findings are never
+looked for. The started comment records
 whether the PR was ready, so the resume marks it ready again at the end.
 `/mr-loop` posts no such comments, so on GitLab pass
 `startAt: "rereview"` yourself.
@@ -376,6 +380,7 @@ tests/mr-unresolved-threads.test.sh
 tests/pr-wait-checks.test.sh
 tests/pr-mergeable.test.sh
 tests/pr-ready.test.sh
+tests/pr-loop-state.test.sh
 ```
 
 None of them need a network, `gh` or `glab`.
