@@ -298,7 +298,8 @@ The angles, all of them in `review/standard.md`:
    logic, HTTP in the handler. One entity per dao/schema file.
 4. **Frontend layout & shared primitives** — where components live, form controls
    through the project's own wrappers, no hardcoded in-app URLs.
-5. **Names in full** — `documentKind`, not `dk`.
+5. **Names in full, comments that say why** — `documentKind`, not `dk`; a
+   comment the change adds or edits says why, not what or how.
 6. **Test value, not test count** — for every touched test, what breaks if you
    delete the assertion? "Tests added" is not coverage.
 7. **Reuse, simplification, dead code** — derivable state, copy-paste with
