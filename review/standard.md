@@ -101,7 +101,8 @@ edits carries the intent, a warning, a decision id, a public API's contract, or
 what the code can't make plain (a regex, a protocol quirk, a library-bug
 workaround with its issue link). Flag one that restates the code, describes
 another file, or narrates history, and name the better name that replaces a
-what-comment. It is a `nit`, or `low` when it is already wrong about the code.
+what-comment. It is a `nit`, or `low` when it is already wrong about
+load-bearing logic.
 Only lines the change adds or edits, and comments the change made wrong, are in
 reach: any other comment is no finding, not even out-of-scope.
 
