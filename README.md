@@ -280,7 +280,7 @@ other commit. If it can't tell which side wins, it aborts and the run stops with
 `pr-review` reads the changed line count per file and packs it into shards of
 about 800 changed lines along real seams (schema, repository, logic, routes,
 components, tests). Each shard gets up to four finder agents — the angles are
-grouped so the same code isn't read nine times — and at least one verifier. A big change
+grouped so the same code isn't read ten times — and at least one verifier. A big change
 gets several shards, not one agent skimming everything. It prints the agent count
 first and asks before going over 60.
 
@@ -311,6 +311,8 @@ The angles, all of them in `review/standard.md`:
 9. **Performance on the paths the change adds** — a query per item, unbounded
    reads, work repeated every render or request, long work inline in a handler.
    Only what the diff introduces; not micro-optimisation.
+10. **A second entry point** — a new skill, command, prompt or module doing
+    the job of one that exists, so the two have to be kept in step by hand.
 
 Candidates are merged by root cause, then each shard's **verifier agent** returns
 CONFIRMED, PLAUSIBLE or REFUTED for each one against the repo as it actually stands. REFUTED gets
