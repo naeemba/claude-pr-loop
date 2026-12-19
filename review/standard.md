@@ -112,8 +112,10 @@ like this:
   in a parenthesised filename. A filename is no pointer the rule keeps, even
   beside a decision id: the decision id stays, the description and filename go;
 - narrates history: a date, an incident, what a session or a round did, what
-  the code used to be;
-- a why or warning worded at more lines than it needs.
+  the code used to be.
+
+This standard adds one more, which the rule does not name: a why or warning
+worded at more lines than it needs. Cut the words, never the reasoning.
 
 One finding per kind of breach, not per comment: every history comment in the
 change is one finding, every other-file description another. Post it on the
