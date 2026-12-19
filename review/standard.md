@@ -158,8 +158,10 @@ Not micro-optimisation.
 
 ### 10. A second entry point
 For every skill, command, prompt or module the change adds, find the existing
-one that already does its job. Search by the job, not the name: a new
-`/start-task` shares no word with the `/work-card` it duplicates. Flag the new
+one that already does its job. Search by the job, not the name, because a
+duplicate rarely shares one: compare what the new one takes in, the steps it
+runs and what it produces against the existing skills, commands, prompts and
+modules. Flag the new
 one when the two would have to be kept in step by hand: the same steps or rules
 written in both. Text the change moves from one to the other is the tell that
 they already drift. A thin entry point that hands straight off to the existing
