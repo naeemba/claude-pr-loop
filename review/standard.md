@@ -127,9 +127,9 @@ reach: any other comment is no finding, not even out-of-scope.
 
 When `~/.claude/rules/comments.md` cannot be read (it lives in the user's
 dotfiles, not in this repository), hold comments to the repository's own
-comment rule in `CLAUDE.md` or `AGENTS.md`. With neither, skip the comment
-check, never rebuild the rule from memory, and say in the summary that
-comments went unchecked and why.
+comment rule in `CLAUDE.md` or `AGENTS.md`. With neither, hold them to the
+breaches listed above: a comment says why, not what or how. Either way, the
+summary names the rule the comments were held to.
 
 ### 6. Test value, not test count
 For every test file the change touches, ask what breaks if the assertion is
