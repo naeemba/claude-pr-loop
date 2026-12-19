@@ -58,6 +58,9 @@ inline in another. Reviewers keep re-finding the same hole in sibling files
 rounds later; one sweep now kills the whole class. The sweep stays inside the
 files this PR already changed.
 
+Comments you write follow angle 5 of the review standard; what a fix changed
+belongs in the commit message, not a comment.
+
 ## Push to the PR's head branch
 
     git push origin HEAD:$(gh pr view $ARGUMENTS --json headRefName -q .headRefName)

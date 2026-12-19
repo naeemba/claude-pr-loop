@@ -96,13 +96,15 @@ No abbreviated identifiers: `entityRow` not `e`, `documentKind` not `dk`,
 `frequency` not `f`. Single letters only in a one-line lambda over an obvious
 collection. Flag renames that shortened a meaningful name.
 
-The code says what and how; a comment says why. A comment the change adds or
-edits carries the intent, a warning, a decision id, a public API's contract, or
-what the code can't make plain (a regex, a protocol quirk, a library-bug
-workaround with its issue link). Flag one that restates the code, describes
-another file, or narrates history, and name the better name that replaces a
-what-comment. It is a `nit`, or `low` when it is already wrong about
-load-bearing logic.
+The code says what and how; a comment says why. List every comment line the
+change adds or edits, doc comments included, and judge each: flag one that
+restates the code or its name, describes another file, narrates history (a date,
+an incident, what the code used to be), or takes more lines than its reason
+needs. Keep the intent, a warning, a decision id, a public API's contract, or
+what the code can't make plain (a regex, a protocol quirk, a workaround with its
+issue link). One finding per kind, listing every `path:line` with its cut or
+one-line rewrite. It is a `nit`, or `low` when already wrong about load-bearing
+logic.
 Only lines the change adds or edits, and comments the change made wrong, are in
 reach: any other comment is no finding, not even out-of-scope.
 
