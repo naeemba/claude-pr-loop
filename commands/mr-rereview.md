@@ -8,8 +8,9 @@ effort: high
 Re-review merge request !$ARGUMENTS on GitLab: there are new commits fixing
 earlier findings.
 
-`$ARGUMENTS` is the merge request's iid alone; the project comes from the
-remote. Handed a project id beside it (`644 284`), use only the iid.
+The argument must be the merge request's iid alone; the project comes from the
+remote. If it holds anything else (`644 284`), stop and say so: two bare numbers
+do not say which one is the iid.
 
 Read `~/.claude/commands/pr-rereview.md` and the `~/.claude/review/standard.md`
 it points at, and execute both in full against this MR, with `$ARGUMENTS` =

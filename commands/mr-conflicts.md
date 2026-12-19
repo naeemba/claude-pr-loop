@@ -5,8 +5,9 @@ argument-hint: <mr-iid>
 
 Resolve the conflicts on merge request !$ARGUMENTS on GitLab.
 
-`$ARGUMENTS` is the merge request's iid alone; the project comes from the
-remote. Handed a project id beside it (`644 284`), use only the iid.
+The argument must be the merge request's iid alone; the project comes from the
+remote. If it holds anything else (`644 284`), stop and say so: two bare numbers
+do not say which one is the iid.
 
 Read `~/.claude/commands/pr-conflicts.md` and execute it in full against this MR,
 with `$ARGUMENTS` = `$ARGUMENTS`. Everything it says still holds: merge, never
