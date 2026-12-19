@@ -58,6 +58,16 @@ inline in another. Reviewers keep re-finding the same hole in sibling files
 rounds later; one sweep now kills the whole class. The sweep stays inside the
 files this PR already changed.
 
+## Comments you write
+
+Every comment line you add or edit, in a fix or in new code, follows
+`~/.claude/rules/comments.md`, read the way angle 5 of
+`~/.claude/review/standard.md` reads it, since that is what the next review
+checks. What the fix changed and why belongs in the commit message and the
+thread reply, not in a comment. A thread listing comment lines gets each line's
+cut or rewrite, and no other comment is touched. When the file cannot be read,
+angle 5 says what to follow instead.
+
 ## Push to the PR's head branch
 
     git push origin HEAD:$(gh pr view $ARGUMENTS --json headRefName -q .headRefName)
