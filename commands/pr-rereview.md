@@ -70,6 +70,9 @@ Every angle applies as written. These are the extra things a fix commit does:
   including something this very PR added a few commits ago.
 - **Names in full.** Check the fix commits especially; a rushed fix is where
   short names get reintroduced.
+- **Comments.** A fix commit is where a comment explaining the fix, or the bug's
+  history, gets written. Angle 5 lists the comment lines the fix commits add or
+  edit like any others.
 - **Test value.** A fix that changed behaviour and left its tests untouched is a
   finding.
 - **Reuse and dead code.** Code the fixes orphaned — a file, export, type or

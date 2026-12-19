@@ -298,8 +298,12 @@ The angles, all of them in `review/standard.md`:
    logic, HTTP in the handler. One entity per dao/schema file.
 4. **Frontend layout & shared primitives** — where components live, form controls
    through the project's own wrappers, no hardcoded in-app URLs.
-5. **Names in full, comments that say why** — `documentKind`, not `dk`; a
-   comment the change adds or edits says why, not what or how.
+5. **Names in full, comments that say why** — `documentKind`, not `dk`; every
+   comment line the change adds or edits is listed and held to
+   `~/.claude/rules/comments.md`, which lives in your dotfiles, not here.
+   Without it, the repo's own `CLAUDE.md` comment rule applies, or the review
+   says comments went unchecked. The fix rounds write comments to the same
+   rule.
 6. **Test value, not test count** — for every touched test, what breaks if you
    delete the assertion? "Tests added" is not coverage.
 7. **Reuse, simplification, dead code** — derivable state, copy-paste with
