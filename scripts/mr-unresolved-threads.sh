@@ -9,7 +9,7 @@
 # GitHub script, which only ever returned review threads.
 #
 # Output shape (one object per open thread):
-#   [{ "id": "<discussion id>",        # what `glab mr note resolve` takes
+#   [{ "id": "<discussion id>",        # what --reply and the resolve PUT take
 #      "path": "src/x.ts", "line": 42, # null on an outdated thread
 #      "notes": [{ "id": 123, "body": "...", "author": "alice" }] }]
 #
