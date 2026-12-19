@@ -58,6 +58,10 @@ gitlab false draft_status; [ "$out" = MERGEABLE ] || fail "gitlab draft: $code/$
 gitlab true conflict;      [ "$out" = CONFLICTING ] || fail "gitlab conflict: $code/$out"
 gitlab false conflict;     [ "$out" = CONFLICTING ] || fail "gitlab conflict status: $code/$out"
 grep -q 'projects/group%2Fproject/merge_requests/12' "$work/calls" || fail "gitlab read: $(cat "$work/calls")"
+
+# A project id beside the iid would skip --forge and ask GitHub about !644.
+GLAB_REPLY='{}' run 644 12 --forge gitlab
+[ "$code/$out/$reads" = "2//0" ] || fail "project id beside the iid: $code/$out/$reads"
 for status in checking unchecked preparing; do
   PR_MERGEABLE_TRIES=2 gitlab false "$status"
   [ "$code/$out/$reads" = "0/UNKNOWN/2" ] || fail "gitlab $status: $code/$out/$reads"

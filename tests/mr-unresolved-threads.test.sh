@@ -64,6 +64,17 @@ got=$(jq -cS '[.[] | {id, path, line, notes: [.notes[].id]}]' <<<"$actual")
 count=$(cd "$work/repo" && PATH="$work/bin:$PATH" bash "$script" 123 --count)
 [[ $count == 3 ]] || fail "--count" "$count"
 
+# A project id handed in beside the iid (`644 284`) would read MR !644 and list
+# another merge request's threads. It must refuse before calling GitLab.
+rm -f "$work/called"
+if (cd "$work/repo" && PATH="$work/bin:$PATH" bash "$script" 644 284 2>/dev/null); then
+  fail "took a second number" "exit 0"
+fi
+if (cd "$work/repo" && PATH="$work/bin:$PATH" bash "$script" "644 284" 2>/dev/null); then
+  fail "took a quoted second number" "exit 0"
+fi
+[[ ! -e $work/called ]] || fail "called GitLab with two numbers" "$(cat "$work/called")"
+
 # A remote whose URL says gitlab wins over one that is merely not GitHub, even
 # when the other sorts first. Without this, `backup` (a NAS) takes the review.
 git init -q "$work/three"

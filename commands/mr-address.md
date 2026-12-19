@@ -5,6 +5,9 @@ argument-hint: <mr-iid>
 
 Address the review comments on merge request !$ARGUMENTS on GitLab.
 
+`$ARGUMENTS` is the merge request's iid alone; the project comes from the
+remote. Handed a project id beside it (`644 284`), use only the iid.
+
 Read `~/.claude/commands/pr-address.md` and execute it in full against this MR,
 with `$ARGUMENTS` = `$ARGUMENTS`. Everything it says still holds: never reject the
 same thread twice, a rejection needs a reason that stands on its own, and after

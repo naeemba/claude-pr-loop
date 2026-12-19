@@ -5,6 +5,9 @@ argument-hint: <mr-iid>
 
 Run the review/fix/re-review loop for merge request !$ARGUMENTS on GitLab.
 
+`$ARGUMENTS` is the merge request's iid alone; the project comes from the
+remote. Handed a project id beside it (`644 284`), use only the iid.
+
 Before anything else, check the installed workflow copy is current. It is a
 copy, not a link, so a `git pull` in the checkout leaves it running old code
 next to new command files:
