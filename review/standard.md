@@ -108,8 +108,9 @@ like this:
 
 - restates the code: says what the next line does, or what its name already
   says ("Whether the user is signed in" above `isSignedIn`);
-- describes another file: says how a module elsewhere behaves, often as a
-  parenthesised filename;
+- describes another file: says how a module elsewhere behaves, often ending
+  in a parenthesised filename. A filename is no pointer the rule keeps, even
+  beside a decision id: the decision id stays, the description and filename go;
 - narrates history: a date, an incident, what a session or a round did, what
   the code used to be;
 - a why or warning worded at more lines than it needs.
