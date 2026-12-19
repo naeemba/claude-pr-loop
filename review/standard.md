@@ -156,6 +156,19 @@ Not micro-optimisation.
 - **Long work inline in a handler** that belongs in a background job, so the
   request holds the connection open while it runs.
 
+### 10. A second entry point
+For every skill, command, prompt or module the change adds, find the existing
+one that already does its job. Search by the job, not the name, because a
+duplicate rarely shares one: compare what the new one takes in, the steps it
+runs and what it produces against the existing skills, commands, prompts and
+modules. Flag the new
+one when the two would have to be kept in step by hand: the same steps or rules
+written in both. Text the change moves from one to the other is the tell that
+they already drift. A thin entry point that hands straight off to the existing
+one keeps nothing in step and is fine. Name the one to extend, or the shared
+file both should read, and the next edit that would land in one and miss the
+other.
+
 ## Running the angles
 
 One agent per angle per shard is what made a big review cost 130 finders and
@@ -172,13 +185,13 @@ own.
 Leave out lockfiles, generated files, snapshots and build output. Migrations
 stay in, in the schema shard — a migration that drops a column loses data.
 
-### Four groups per shard, not nine agents
+### Four groups per shard, not ten agents
 
 | Group | Angles | Model |
 |---|---|---|
 | A | 1 Correctness | `opus` |
 | B | 8 Security, 9 Performance | `opus` |
-| C | 2 Existing patterns, 3 Structure, 5 Names, 7 Reuse | `sonnet` |
+| C | 2 Existing patterns, 3 Structure, 5 Names, 7 Reuse, 10 Second entry point | `sonnet` |
 | D | 4 Frontend layout, 6 Test value | `sonnet` |
 
 Correctness gets an agent to itself so nothing else competes for its attention.

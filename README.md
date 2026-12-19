@@ -127,7 +127,7 @@ Everything is optional. Environment variables go in the `env` block of
 | Conflict step | `/pr-conflicts` | The session's own. `conflictsModel` or `model` overrides; a pinned model runs at low effort. |
 | Standalone `/pr-review`, `/pr-rereview` | frontmatter | `opus`, high — pinned: it beats the session's `--model`. For another model, run `/pr-loop` with `reviewModel` or `model` — the whole loop, so its fix rounds commit and push to the branch. |
 | Standalone `/pr-address`, `/pr-conflicts` | — | The session's own, as in the loop. |
-| Finders inside a standalone review | `review/standard.md` | Correctness and security/performance on `opus`; patterns, structure, names, reuse, layout and tests on `sonnet`. Verifiers on `opus`. |
+| Finders inside a standalone review | `review/standard.md` | Correctness and security/performance on `opus`; patterns, structure, names, reuse, second entry points, layout and tests on `sonnet`. Verifiers on `opus`. |
 | `/pr-loop` itself | — | The session that typed it. |
 
 The same holds for the `mr-` commands.
@@ -280,7 +280,7 @@ other commit. If it can't tell which side wins, it aborts and the run stops with
 `pr-review` reads the changed line count per file and packs it into shards of
 about 800 changed lines along real seams (schema, repository, logic, routes,
 components, tests). Each shard gets up to four finder agents — the angles are
-grouped so the same code isn't read nine times — and at least one verifier. A big change
+grouped so the same code isn't read ten times — and at least one verifier. A big change
 gets several shards, not one agent skimming everything. It prints the agent count
 first and asks before going over 60.
 
@@ -311,6 +311,8 @@ The angles, all of them in `review/standard.md`:
 9. **Performance on the paths the change adds** — a query per item, unbounded
    reads, work repeated every render or request, long work inline in a handler.
    Only what the diff introduces; not micro-optimisation.
+10. **A second entry point** — a new skill, command, prompt or module doing
+    the job of one that exists, so the two have to be kept in step by hand.
 
 Candidates are merged by root cause, then each shard's **verifier agent** returns
 CONFIRMED, PLAUSIBLE or REFUTED for each one against the repo as it actually stands. REFUTED gets
