@@ -96,45 +96,17 @@ No abbreviated identifiers: `entityRow` not `e`, `documentKind` not `dk`,
 `frequency` not `f`. Single letters only in a one-line lambda over an obvious
 collection. Flag renames that shortened a meaningful name.
 
-Comments are held to `~/.claude/rules/comments.md` ("A comment says why"). Read
-it before this angle; it is the rule, and nothing here replaces it.
-
-Do not scan for bad comments: list them. Take every comment line the change
-adds or edits (a `+` line in the diff that is a code comment, doc comments
-included, in any language; prose in a docs file is not a comment), and judge
-each one against the rule. A true comment is not a kept one: the question is
-whether it says something the code cannot. On a diff, the rule's breaches look
-like this:
-
-- restates the code: says what the next line does, or what its name already
-  says ("Whether the user is signed in" above `isSignedIn`);
-- describes another file: says how a module elsewhere behaves, often ending
-  in a parenthesised filename. A filename is no pointer the rule keeps, even
-  beside a decision id: the decision id stays, the description and filename go;
-- narrates history: a date, an incident, what a session or a round did, what
-  the code used to be.
-
-This standard adds one more, which the rule does not name: a why or warning
-worded at more lines than it needs. Cut the words, never the reasoning.
-
-One finding per kind of breach, not per comment: every history comment in the
-change is one finding, every other-file description another. Post it on the
-clearest instance and list every offending line inside it, `path:line`, each
-with its cut (delete it), its one-line rewrite, or the name that replaces it.
-It is a `nit`, or `low` when the comment is already wrong about load-bearing
-logic. The summary says how many comment lines were checked.
-
+The code says what and how; a comment says why. List every comment line the
+change adds or edits, doc comments included, and judge each: flag one that
+restates the code or its name, describes another file, narrates history (a date,
+an incident, what the code used to be), or takes more lines than its reason
+needs. Keep the intent, a warning, a decision id, a public API's contract, or
+what the code can't make plain (a regex, a protocol quirk, a workaround with its
+issue link). One finding per kind, listing every `path:line` with its cut or
+one-line rewrite. It is a `nit`, or `low` when already wrong about load-bearing
+logic.
 Only lines the change adds or edits, and comments the change made wrong, are in
 reach: any other comment is no finding, not even out-of-scope.
-
-When `~/.claude/rules/comments.md` cannot be read (it lives in the user's
-dotfiles, not in this repository), hold comments to the repository's own
-comment rule in `CLAUDE.md` or `AGENTS.md`. With neither, hold them to the
-breaches listed above: a comment says why, not what or how. Keep a comment that
-gives the intent, a warning, a decision id, a public API's contract, or what
-the code can't make plain (a regex, a protocol quirk, a library-bug workaround
-with its issue link). Either way, the summary names the rule the comments were
-held to.
 
 ### 6. Test value, not test count
 For every test file the change touches, ask what breaks if the assertion is
