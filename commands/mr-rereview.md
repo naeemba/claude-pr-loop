@@ -8,6 +8,10 @@ effort: high
 Re-review merge request !$ARGUMENTS on GitLab: there are new commits fixing
 earlier findings.
 
+The argument must be the merge request's iid alone; the project comes from the
+remote. If it holds anything else (`644 284`), stop and say so: two bare numbers
+do not say which one is the iid.
+
 Read `~/.claude/commands/pr-rereview.md` and the `~/.claude/review/standard.md`
 it points at, and execute both in full against this MR, with `$ARGUMENTS` =
 `$ARGUMENTS`. All three of its jobs stand — verify each open thread against the
@@ -43,7 +47,7 @@ Then, wherever those two files reach for GitHub, use the right column.
 | `mcp__github_inline_comment__create_inline_comment` | not available on GitLab — use the row below |
 | `gh api repos/{owner}/{repo}/pulls/N/comments` | `eval "$(~/.claude/scripts/gitlab-remote.sh)" && glab mr note create $ARGUMENTS --file <path> --line <line> -m "<body>"` |
 | reply on an existing thread | `eval "$(~/.claude/scripts/gitlab-remote.sh)" && glab mr note create $ARGUMENTS --reply <discussion-id> -m "<body>"` |
-| `resolveReviewThread` with the thread id | `eval "$(~/.claude/scripts/gitlab-remote.sh)" && glab mr note resolve $ARGUMENTS <discussion-id>` |
+| `resolveReviewThread` with the thread id | `eval "$(~/.claude/scripts/gitlab-remote.sh)" && glab api --method PUT "projects/$GITLAB_PROJECT/merge_requests/$ARGUMENTS/discussions/<discussion-id>" -f resolved=true` |
 | `"${PR_LOOP_CARD_SCRIPT/#\~/$HOME}" …` | `eval "$(~/.claude/scripts/gitlab-remote.sh)" && "${PR_LOOP_CARD_SCRIPT/#\~/$HOME}" --remote "$GITLAB_REMOTE" …` |
 
 That `--remote` matters: without it a card script that pushes to a remote picks
@@ -55,10 +59,13 @@ a page by default, and nothing warns you about the rest. An MR touching 60 files
 would list 20, verify fixes against those, and never open the other 40 — where
 the commits being re-reviewed may well be.
 
-The discussion id for both `--reply` and `resolve` is the `id` field
+The discussion id for both `--reply` and the resolve is the `id` field
 `mr-unresolved-threads.sh` prints. Reply first, then resolve — a thread that
 vanishes from the list with no explanation of what was checked is worse than one
 left open.
+
+Resolve through the API, not `glab mr note resolve`: that subcommand is
+experimental, and its argument order has changed between releases.
 
 ## Outdated threads still count
 

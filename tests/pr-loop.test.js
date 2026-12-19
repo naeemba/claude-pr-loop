@@ -91,6 +91,10 @@ test('a bare number as args is the PR number', async () => {
   for (const call of calls) assert.match(call.prompt, /with the argument "622"/)
 })
 
+test('a project id beside the number is refused, not passed on as the number', async () => {
+  await assert.rejects(runWith({ pr: '644 284', forge: 'gitlab' }, {}), /number alone/)
+})
+
 test('the result keeps every commit but only a short line per agent', async () => {
   const longSummary = 'x'.repeat(5000)
   const review = {

@@ -59,6 +59,8 @@ const pr = typeof args === 'string' || typeof args === 'number'
   ? String(args).trim()
   : (workflowArguments.pr || workflowArguments.mr || workflowArguments.iid || workflowArguments.prNumber || workflowArguments.number)
 if (!pr) throw new Error('pr-loop: PR/MR number required as args (string or number) or args.pr')
+// A GitLab project id beside the iid (`644 284`) lands in every API path.
+if (!/^\d+$/.test(pr)) throw new Error(`pr-loop: pass the PR/MR number alone, got "${pr}"`)
 
 // Same loop, two forges. The rounds, the counts and the convergence rules are
 // identical -- only the command files each round executes, the script that

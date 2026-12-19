@@ -9,7 +9,7 @@
 # GitHub script, which only ever returned review threads.
 #
 # Output shape (one object per open thread):
-#   [{ "id": "<discussion id>",        # what `glab mr note resolve` takes
+#   [{ "id": "<discussion id>",        # what --reply and the resolve PUT take
 #      "path": "src/x.ts", "line": 42, # null on an outdated thread
 #      "notes": [{ "id": 123, "body": "...", "author": "alice" }] }]
 #
@@ -22,6 +22,10 @@ set -euo pipefail
 
 iid=${1:?usage: mr-unresolved-threads.sh <mr-iid> [--count]}
 mode=${2:-}
+# `644 284` -- a project id beside the iid -- would read !644 and list some
+# other merge request's threads as this one's. The project comes from the remote.
+[[ $iid =~ ^[0-9]+$ && ( -z $mode || $mode == --count ) ]] \
+  || { echo "usage: mr-unresolved-threads.sh <mr-iid> [--count] -- the iid alone" >&2; exit 2; }
 
 # Which remote, which host, which project -- resolved in one place, because
 # several repos keep GitHub on `origin` and GitLab on a second remote.

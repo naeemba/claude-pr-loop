@@ -5,6 +5,10 @@ argument-hint: <mr-iid>
 
 Address the review comments on merge request !$ARGUMENTS on GitLab.
 
+The argument must be the merge request's iid alone; the project comes from the
+remote. If it holds anything else (`644 284`), stop and say so: two bare numbers
+do not say which one is the iid.
+
 Read `~/.claude/commands/pr-address.md` and execute it in full against this MR,
 with `$ARGUMENTS` = `$ARGUMENTS`. Everything it says still holds: never reject the
 same thread twice, a rejection needs a reason that stands on its own, and after
@@ -33,7 +37,7 @@ GitHub mirror.
 | `~/.claude/scripts/pr-unresolved-threads.sh N` | `~/.claude/scripts/mr-unresolved-threads.sh $ARGUMENTS` |
 | `~/.claude/scripts/pr-wait-checks.sh N` (GitHub only) | after the push, in the same call: `glab ci status --live --branch "$source_branch"` as a background Bash call |
 | reply to a comment | `eval "$(~/.claude/scripts/gitlab-remote.sh)" && glab mr note create $ARGUMENTS --reply <discussion-id> -m "<body>"` |
-| the `resolveReviewThread` mutation (banned) | `glab mr note resolve` and `--resolve` — equally banned, see below |
+| the `resolveReviewThread` mutation (banned) | the `PUT .../discussions/<id>` with `resolved=true`, `glab mr note resolve` and `--resolve` — equally banned, see below |
 
 The script prints one object per open thread: `id` (the discussion id, which is
 what `--reply` and any later resolve take), `path`, `line`, and its `notes` with
@@ -41,8 +45,9 @@ each note's id, body and author. Work every thread it prints.
 
 ## Still never resolve
 
-`glab mr note resolve` is this forge's version of the mutation `pr-address.md`
-forbids, and the ban is the same: the fixer does not grade its own homework.
+Resolving a discussion, by the API or by `glab`, is this forge's version of the
+mutation `pr-address.md` forbids, and the ban is the same: the fixer does not
+grade its own homework.
 Reply with the commit sha and leave the thread open. `/mr-rereview` resolves it
 once it has opened the file at that sha and checked.
 

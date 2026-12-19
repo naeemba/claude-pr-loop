@@ -27,6 +27,9 @@
 set -uo pipefail
 pr=${1:?usage: pr-mergeable.sh <pr-number> [--forge gitlab]}
 forge=github
+# `644 284 --forge gitlab` (a project id beside the iid) would skip --forge and ask GitHub.
+[[ $pr =~ ^[0-9]+$ && ( $# -eq 1 || ${2:-} == --forge ) ]] \
+  || { echo "usage: pr-mergeable.sh <pr-number> [--forge gitlab]" >&2; exit 2; }
 [ "${2:-}" = --forge ] && forge=${3:?usage: pr-mergeable.sh <pr-number> --forge gitlab}
 
 if [ "$forge" = gitlab ]; then

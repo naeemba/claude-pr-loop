@@ -7,6 +7,10 @@ effort: high
 
 Review merge request !$ARGUMENTS on GitLab.
 
+The argument must be the merge request's iid alone; the project comes from the
+remote. If it holds anything else (`644 284`), stop and say so: two bare numbers
+do not say which one is the iid.
+
 Read `~/.claude/commands/pr-review.md` and the `~/.claude/review/standard.md`
 it points at, and execute both in full against this MR, with `$ARGUMENTS` =
 `$ARGUMENTS`. Everything they say about what to look for — the angles, the
