@@ -45,6 +45,10 @@ GH_MERGEABLE=CONFLICTING UNSETTLED=2 run 7
 GH_MERGEABLE=MERGEABLE UNSETTLED=99 PR_MERGEABLE_TRIES=3 run 7
 [ "$code/$out/$reads" = "0/UNKNOWN/3" ] || fail "github never settles: $code/$out/$reads"
 
+# A project id beside the iid would skip --forge and ask GitHub about !644.
+GH_MERGEABLE=MERGEABLE run 644 12 --forge gitlab
+[ "$code/$out/$reads" = "2//0" ] || fail "project id beside the iid: $code/$out/$reads"
+
 # A forge that cannot be read prints nothing and exits 1.
 printf '#!/usr/bin/env bash\nexit 1\n' > "$work/bin/gh"
 run 7
@@ -59,9 +63,6 @@ gitlab true conflict;      [ "$out" = CONFLICTING ] || fail "gitlab conflict: $c
 gitlab false conflict;     [ "$out" = CONFLICTING ] || fail "gitlab conflict status: $code/$out"
 grep -q 'projects/group%2Fproject/merge_requests/12' "$work/calls" || fail "gitlab read: $(cat "$work/calls")"
 
-# A project id beside the iid would skip --forge and ask GitHub about !644.
-GLAB_REPLY='{}' run 644 12 --forge gitlab
-[ "$code/$out/$reads" = "2//0" ] || fail "project id beside the iid: $code/$out/$reads"
 for status in checking unchecked preparing; do
   PR_MERGEABLE_TRIES=2 gitlab false "$status"
   [ "$code/$out/$reads" = "0/UNKNOWN/2" ] || fail "gitlab $status: $code/$out/$reads"
