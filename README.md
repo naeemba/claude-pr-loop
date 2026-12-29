@@ -1,5 +1,7 @@
 # claude-pr-loop
 
+> **This project is outdated.** It gets no new changes. The work goes on in [naeemba/skills](https://github.com/naeemba/skills), where `review-loop` replaces `/pr-loop` and `/mr-loop`.
+
 Claude Code slash commands that review a change, fix what the review found,
 re-review the fixes, and repeat until it's clean — each round in a fresh
 context, driven by a workflow script that decides when to stop.
